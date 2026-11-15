@@ -8,6 +8,8 @@ program main
     
     call init()
 
+    call first_triangle()
+
     print *, "Number of vertices: ", mesh%vertices%num
     print *, "Number of triangles: ", mesh%triangles%num
     print *, "some coordinates of vertices:", mesh%vertices%vertex(3)
