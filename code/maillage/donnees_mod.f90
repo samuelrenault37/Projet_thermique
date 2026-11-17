@@ -11,9 +11,9 @@ module donnees_mod
     end type point_2D_t
     
     type triangles_t
-    integer , dimension(:), allocatable ::  vertex_ID
-    integer , dimension(:), allocatable ::  neighbor_ID
-    real(pr), dimension(:), allocatable  ::  sub_determinant
+    integer , dimension(:, :), allocatable ::  vertex_ID
+    integer , dimension(:, :), allocatable ::  neighbor_ID
+    real(pr), dimension(:, :), allocatable ::  sub_determinant
     integer :: num  ! number of triangles
     integer :: allocated_num    ! capacity [in triangles]
     end type triangles_t
