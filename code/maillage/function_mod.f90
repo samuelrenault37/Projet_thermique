@@ -55,13 +55,15 @@ module function_mod
     
     subroutine first_triangle()
         type(point_2D_t) :: p1, p2, p3
-        integer :: ID_p3, ID_t1, ID_t2, ID_t3, ID_t4
+        integer :: ID_p1, ID_p2, ID_p3, ID_t1, ID_t2, ID_t3, ID_t4
         real(pr), dimension(2) :: u, v
         
+        ID_p1 = 1
+        ID_p2 = 2
         ID_p3 = 3
         
-        p1 = mesh%vertices%vertex(1)
-        p2 = mesh%vertices%vertex(2)
+        p1 = mesh%vertices%vertex(ID_p1)
+        p2 = mesh%vertices%vertex(ID_p2)
         p3 = mesh%vertices%vertex(ID_p3)
         
         ! methode avec l'equation de la droite engendré par les deux premier points (pas très général)
@@ -95,20 +97,20 @@ module function_mod
 
         if (det_2V(u, v) > 0) then
             ! sens u
-            mesh%triangles%vertex_ID(ID_t1, 0) = 1
-            mesh%triangles%vertex_ID(ID_t1, 1) = 2
+            mesh%triangles%vertex_ID(ID_t1, 0) = ID_p1
+            mesh%triangles%vertex_ID(ID_t1, 1) = ID_p2
             mesh%triangles%vertex_ID(ID_t1, 2) = ID_p3
             
             ! creation des trois premiers ghost_triangles (à contre sens)
-            mesh%triangles%vertex_ID(ID_t2, 0) = 2
-            mesh%triangles%vertex_ID(ID_t2, 1) = 1
-            mesh%triangles%vertex_ID(ID_t2, 2) = 0
+            mesh%triangles%vertex_ID(ID_t2, 0) = ID_p2
+            mesh%triangles%vertex_ID(ID_t2, 1) = ID_p1
+            mesh%triangles%vertex_ID(ID_t2, 2) = 0      ! ID_p_inf
 
             mesh%triangles%vertex_ID(ID_t3, 0) = ID_p3
-            mesh%triangles%vertex_ID(ID_t3, 1) = 2
+            mesh%triangles%vertex_ID(ID_t3, 1) = ID_p2
             mesh%triangles%vertex_ID(ID_t3, 2) = 0
 
-            mesh%triangles%vertex_ID(ID_t4, 0) = 1
+            mesh%triangles%vertex_ID(ID_t4, 0) = ID_p1
             mesh%triangles%vertex_ID(ID_t4, 1) = ID_p3
             mesh%triangles%vertex_ID(ID_t4, 2) = 0
 
@@ -131,12 +133,52 @@ module function_mod
             mesh%triangles%neighbor_ID(ID_t4, 2) = 3*ID_t1 + 1
 
         else
-            ! sens v : à faire
-            mesh%triangles%vertex_ID(3*ID_t1, 0) = 1
+            ! sens v
+            mesh%triangles%vertex_ID(3*ID_t1, 0) = ID_p1
             mesh%triangles%vertex_ID(3*ID_t1, 1) = ID_p3
-            mesh%triangles%vertex_ID(3*ID_t1, 2) = 2
+            mesh%triangles%vertex_ID(3*ID_t1, 2) = ID_p2
+
+            ! creation des trois premiers ghost_triangles (à contre sens)
+            mesh%triangles%vertex_ID(ID_t2, 0) = ID_p1
+            mesh%triangles%vertex_ID(ID_t2, 1) = ID_p2
+            mesh%triangles%vertex_ID(ID_t2, 2) = 0
+
+            mesh%triangles%vertex_ID(ID_t3, 0) = ID_p2
+            mesh%triangles%vertex_ID(ID_t3, 1) = ID_p3
+            mesh%triangles%vertex_ID(ID_t3, 2) = 0
+
+            mesh%triangles%vertex_ID(ID_t4, 0) = ID_p3
+            mesh%triangles%vertex_ID(ID_t4, 1) = ID_p1
+            mesh%triangles%vertex_ID(ID_t4, 2) = 0
+
+            ! on etablie les voisins (les index sont associés aux faces du maillage exprimé en fonction du numero de la face [1,2,3] et de l'ID des triangles)
+            ! on recupère les informations qui nous interesse par division euclidienne
+            mesh%triangles%neighbor_ID(ID_t1, 0) = 3*ID_t3 + 2
+            mesh%triangles%neighbor_ID(ID_t1, 1) = 3*ID_t2 + 2
+            mesh%triangles%neighbor_ID(ID_t1, 2) = 3*ID_t4 + 2
+
+            mesh%triangles%neighbor_ID(ID_t2, 0) = 3*ID_t3 + 1
+            mesh%triangles%neighbor_ID(ID_t2, 1) = 3*ID_t4 + 0
+            mesh%triangles%neighbor_ID(ID_t2, 2) = 3*ID_t1 + 1
+
+            mesh%triangles%neighbor_ID(ID_t3, 0) = 3*ID_t4 + 1
+            mesh%triangles%neighbor_ID(ID_t3, 1) = 3*ID_t2 + 0
+            mesh%triangles%neighbor_ID(ID_t3, 2) = 3*ID_t1 + 0
+
+            mesh%triangles%neighbor_ID(ID_t4, 0) = 3*ID_t2 + 1
+            mesh%triangles%neighbor_ID(ID_t4, 1) = 3*ID_t3 + 0
+            mesh%triangles%neighbor_ID(ID_t4, 2) = 3*ID_t1 + 2
 
         end if
+
+        ! calcul et initialisation des sub-determinant dans le triangle normal (pas de sens pour les ghost_triangles)
+        
+        ! on recupère les vrais index associé aux points du premier triangle (pris dans l'ordre associé au triangle)
+        ID_p1 = mesh%triangles%vertex_ID(ID_t1, 0)
+        ID_p2 = mesh%triangles%vertex_ID(ID_t1, 1)
+        ID_p3 = mesh%triangles%vertex_ID(ID_t1, 2)
+
+        
         
         
         
