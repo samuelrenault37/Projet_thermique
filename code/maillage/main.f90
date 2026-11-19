@@ -1,17 +1,44 @@
 program main
     
-    use function_mod
+    use init_mod
     use precision_mod
     use donnees_mod
     
     implicit none
     
-    call init()
+    ! jeu de points pour tester l'initialisation du premier triangle triangles
+    ! 1  0.0                       0.0  
+    ! 2  1.0                       0.0       
+    ! 3  3.0                       0.0         <- aligné avec les 2 premiers
+    ! 4  0.0                       2.0  
+    ! les resultats obtenus sont satiffaisant sur ce test
+
+    call init_mesh()
     
-    call first_triangle()
+    call firsts_triangles()
     
-    ! print *, "Number of vertices: ", mesh%vertices%num
-    ! print *, "Number of triangles: ", mesh%triangles%num
-    ! print *, "some coordinates of vertices:", mesh%vertices%vertex(3)
+    print *, "élements du 1er triangle (normal)"
+    print *, "ID des sommets : ", mesh%triangles%vertex_ID(1,:)
+    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(1,:)
+    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(1,:)
+    print *, ""
+    print *, "élements du 2eme triangle (1er ghost_triangle)"
+    print *, "ID des sommets : ", mesh%triangles%vertex_ID(2,:)
+    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(2,:)
+    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(2,:)
+    print *, ""
+    print *, "élements du 3eme triangle (2eme ghost_triangle)"
+    print *, "ID des sommets : ", mesh%triangles%vertex_ID(3,:)
+    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(3,:)
+    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(3,:)
+    print *, ""
+    print *, "élements du 4eme triangle (3eme ghost_triangle)"
+    print *, "ID des sommets : ", mesh%triangles%vertex_ID(4,:)
+    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(4,:)
+    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(4,:)
+    
+    ! print *, "nombres de points: ", mesh%vertices%num
+    ! print *, "nombre de triangles (actuellement dans le maillage): ", mesh%triangles%num
+    ! print *, "infos des 4 premiers sommets (coord et padding)", mesh%vertices%vertex(1:4)
     
 end program main
