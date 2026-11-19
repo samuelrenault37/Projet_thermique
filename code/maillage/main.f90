@@ -40,5 +40,7 @@ program main
     ! print *, "nombres de points: ", mesh%vertices%num
     ! print *, "nombre de triangles (actuellement dans le maillage): ", mesh%triangles%num
     ! print *, "infos des 4 premiers sommets (coord et padding)", mesh%vertices%vertex(1:4)
+
+    call clear_mesh()
     
 end program main

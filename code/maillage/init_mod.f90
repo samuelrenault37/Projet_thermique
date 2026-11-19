@@ -168,5 +168,9 @@ module init_mod
         mesh%triangles%num = 4
         
     end subroutine firsts_triangles
+
+    subroutine clear_mesh()
+        deallocate(mesh%triangles%vertex_ID, mesh%triangles%neighbor_ID, mesh%triangles%sub_determinant, mesh%vertices%vertex)
+    end subroutine clear_mesh
     
 end module init_mod
