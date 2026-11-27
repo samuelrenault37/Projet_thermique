@@ -22,6 +22,27 @@ module function_mod
         real(pr) :: norm
         norm = SQRT(u(1)**2 + u(2)**2)
     end function norm_Vs2
+
+    function is_oriented(ID_t, n_face, current_p) result(result)
+        integer, intent(in) :: ID_t, n_face
+        integer :: ID_p1, ID_p2
+        type(point_2D_t), intent(in) :: current_p
+        type(point_2D_t) :: p1, p2
+        real(pr), dimension(2) :: u, v
+        logical :: result
+        
+        ID_p1 = mesh%triangles%vertex_ID(ID_t, modulo(n_face+1,3))
+        ID_p2 = mesh%triangles%vertex_ID(ID_t, modulo(n_face+2,3))
+        
+        p1 = mesh%vertices%vertex(ID_p1)
+        p2 = mesh%vertices%vertex(ID_p2)
+
+        u = current_p%coord - p1%coord
+        v = p2%coord - p1%coord
+
+        result = det_2V(u,v) > 0
+        
+    end function is_oriented
     
     ! renvoie les sous-determinants associé au triangle d'indentifiant ID_t (dans l'ordre attendu) : ce sera utile plus tard pour is_in_circle()
     function sub_det(ID_t) result(sub_dets)

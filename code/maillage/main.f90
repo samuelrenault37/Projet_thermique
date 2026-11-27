@@ -5,7 +5,8 @@ program main
     use donnees_mod
     
     implicit none
-    
+
+     integer :: i
     ! jeu de points pour tester l'initialisation du premier triangle triangles
     ! 1  0.0                       0.0  
     ! 2  1.0                       0.0       
