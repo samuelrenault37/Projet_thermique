@@ -23,16 +23,17 @@ module function_mod
         norm = SQRT(u(1)**2 + u(2)**2)
     end function norm_Vs2
 
-    function is_oriented(ID_t, n_face, current_p) result(result)
-        integer, intent(in) :: ID_t, n_face
+    function is_oriented(ID_t, n_arrete, ID_current_p) result(result)
+        integer, intent(in) :: ID_t, n_arrete, ID_current_p
         integer :: ID_p1, ID_p2
-        type(point_2D_t), intent(in) :: current_p
-        type(point_2D_t) :: p1, p2
+        type(point_2D_t) :: current_p, p1, p2
         real(pr), dimension(2) :: u, v
         logical :: result
+
+        current_p = mesh%vertices%vertex(ID_current_p)
         
-        ID_p1 = mesh%triangles%vertex_ID(ID_t, modulo(n_face+1,3))
-        ID_p2 = mesh%triangles%vertex_ID(ID_t, modulo(n_face+2,3))
+        ID_p1 = mesh%triangles%vertex_ID(ID_t, modulo(n_arrete+1,3))
+        ID_p2 = mesh%triangles%vertex_ID(ID_t, modulo(n_arrete+2,3))
         
         p1 = mesh%vertices%vertex(ID_p1)
         p2 = mesh%vertices%vertex(ID_p2)
@@ -40,7 +41,7 @@ module function_mod
         u = current_p%coord - p1%coord
         v = p2%coord - p1%coord
 
-        result = det_2V(u,v) > 0
+        result = det_2V(u,v) > 0 ! le stricte permet d'être sûr que walk fini (pas de boucle inf si un point est rigoureusement sur une arrete)
         
     end function is_oriented
     

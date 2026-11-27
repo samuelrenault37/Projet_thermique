@@ -24,8 +24,8 @@ module init_mod
         
     end subroutine init_mesh
     
-
-
+    
+    
     ! initialise le contenu de vertices
     ! c'est ici que le tri se fera si on peut l'implementer.
     ! pour le moment on se contente de lire les points dans l'ordre du fichier 
@@ -47,8 +47,8 @@ module init_mod
         close(1)
     end subroutine init_vertices
     
-
-
+    
+    
     ! met dans le maillage le premier triangle ainsi que les 3 ghost_triangles qu'il engendre
     subroutine firsts_triangles()
         type(point_2D_t) :: p1, p2, p3, temp_p
@@ -75,13 +75,13 @@ module init_mod
             p3 = mesh%vertices%vertex(ID_p3)
             v = p3%coord - p1%coord
         end do
-
+        
         ! on remet les sommets du premier triangle dans les trois premiers emplacement de vertex (car ca permet d'avoir tout les points à insérer après)
         temp_p = mesh%vertices%vertex(3)
         mesh%vertices%vertex(3) = p3
         mesh%vertices%vertex(ID_p3) = temp_p
         ID_p3 = 3
-
+        
         
         ! on utilise des variables pour que le code soit plus général et lisible 
         ! mais on connait ici les identifiants des triangles car ce sont les premiers: on les assigne
@@ -90,7 +90,7 @@ module init_mod
         ID_t3 = 3
         ID_t4 = 4
         
-       
+        
         ! on verifie dans quel ordre associé les points pour orienté le triangle dans le sens trigo
         if (det_2V(u, v) > 0) then
             ! sens u
@@ -170,14 +170,14 @@ module init_mod
         
         ! calcul et initialisation des sub-determinant dans le triangle normal (pas de sens pour les ghost_triangles)
         mesh%triangles%sub_determinant(ID_t1, :) = sub_det(ID_t1)
-
+        
         ! on oublie pas de mettre a jour le nombre de triangles dans le maillage
         mesh%triangles%num = 4
-
+        
         ! print *, is_oriented(1, 1, mesh%vertices%vertex(5))
         
     end subroutine firsts_triangles
-
+    
     subroutine clear_mesh()
         deallocate(mesh%triangles%vertex_ID, mesh%triangles%neighbor_ID, mesh%triangles%sub_determinant, mesh%vertices%vertex)
     end subroutine clear_mesh
