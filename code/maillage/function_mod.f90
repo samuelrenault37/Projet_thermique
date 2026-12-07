@@ -85,4 +85,38 @@ module function_mod
         
     end function sub_det
     
+    function check_circom(ID_t, ID_current_p) result(bool)
+        integer, intent(in)              :: ID_t, ID_current_p 
+        logical                          :: bool
+        type(point_2D_t)                 :: current_p, p0, p1, p2, p_c
+        integer                          ::ID_p0, ID_p1, ID_p2
+        real(pr),dimension(2)            ::u,v
+
+        current_p = mesh%vertices%vertex(ID_current_p)
+        ID_p0 = mesh%triangles%vertex_ID(ID_t, 0)
+        ID_p1 = mesh%triangles%vertex_ID(ID_t, 1)
+        ID_p2 = mesh%triangles%vertex_ID(ID_t, 2)
+
+        p0 = mesh%vertices%vertex(ID_p0)
+        p1 = mesh%vertices%vertex(ID_p1)
+        p2 = mesh%vertices%vertex(ID_p2)
+
+        ! Calcul du centre du cercle circonscrit
+        p_c%coord(1)=(p0%coord(1)+p1%coord(1)+p2%coord(1))*1._pr/3
+        p_c%coord(2)=(p0%coord(2)+p1%coord(2)+p2%coord(2))*1._pr/3
+
+        !Calcul de u et v
+        u(1)=current_p%coord(1)-p_c%coord(1)
+        u(2)=current_p%coord(2)-p_c%coord(2) 
+        
+        v(1)=p0%coord(1)-p_c%coord(1)
+        v(2)=p0%coord(2)-p_c%coord(2) 
+
+        if (norm_Vs2(u)-norm_Vs2(v)<= 1d-16) then
+            bool=.true.       !P appartient au cercle circonscrit
+        else 
+            bool=.false.      !P n'appartient pas au cercle circonsrit
+        end if 
+    end function check_circom
+
 end module function_mod
