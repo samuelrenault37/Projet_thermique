@@ -7,13 +7,6 @@ program main
     
     implicit none
     
-    ! jeu de points pour tester l'initialisation du premier triangle triangles
-    ! 1  0.0                       0.0  
-    ! 2  1.0                       0.0       
-    ! 3  3.0                       0.0         <- aligné avec les 2 premiers
-    ! 4  0.0                       2.0  
-    ! les resultats obtenus sont satiffaisant sur ce test
-    
     call init_mesh()
     
     call firsts_triangles()
@@ -51,6 +44,17 @@ program main
     ! print *, walk(1, 0, 6)
     ! print *, walk(1, 1, 6)
     ! print *, walk(1, 2, 6)
+
+    ! print *, is_in_circle(1, 6)
+    ! print *, is_in_circle(1, 7)
+    ! print *, is_in_circle(1, 5)
+    ! print *, is_in_circle(1, 8) ! precision pas dingue (les points rigoureusement où presque sur le cercle sont toujours exclu alors qu'on voudrait pas)
+    ! print *, is_in_circle(1, 9)
+    ! print *, is_in_circle(2, 5)
+    ! print *, is_in_circle(2, 4)
+    ! print *, is_in_circle(2, 7)
+
+
     
     call clear_mesh()
     

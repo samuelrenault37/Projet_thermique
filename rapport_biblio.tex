@@ -1,0 +1,474 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{setspace}
+\usepackage{tikz}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{url}
+\onehalfspacing
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \includegraphics[width=12cm]{logo_em.jpg}\\[2.5cm]
+    {\LARGE Projet 2A -- Mathématiques et Mécanique\\[0.5cm]}
+    {\Large Rapport bibliographique (Semestre 7)\\[1.5cm]}
+    {\LARGE \textbf{Réalisation d'un code de calcul de thermique sur maillage de Voronoï}\\[0.5cm]}
+    \vspace{1cm}
+    {\Large Rapport du \today\\[0.3cm]}
+    {\Large MM 2A \\[2cm]}
+    {\large \textbf{Étudiants :} Hugo PALOS, Txomin GRELAUD, Rafael ANDRADE DE AZEVEDO, Martin ALARD, Samuel RENAULT\\[1cm]}
+    {\large \textbf{Encadrants :} Antoine LEMOINE, Jérôme BREIL\\[1cm]}
+    {\large Année universitaire 2026--2027}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Introduction}
+% ==============================================================================
+
+\subsection{Contexte général et démarche du numéricien}
+
+La simulation numérique s'est imposée au cours des dernières décennies comme un pilier incontournable de l'ingénierie et de la recherche scientifique, aux côtés de la théorie et de l'expérimentation. Dans des domaines aussi variés que l'aéronautique, l'automobile, l'énergie, la fonderie ou encore la mécanique des fluides, elle permet de prédire le comportement de systèmes physiques complexes lorsque les essais réels s'avèrent trop coûteux, risqués ou matériellement irréalisables \cite{marot2020}. La thermique constitue un exemple emblématique de ces enjeux : la maîtrise des gradients de température au sein d'une pièce solide conditionne directement sa tenue mécanique, son refroidissement ou sa durée de vie.
+
+Au cœur de cette discipline se trouve le métier de \emph{numéricien}, dont la démarche complète s'articule autour de trois pôles reliés par des étapes clés (Figure~\ref{fig:numericien}). À partir d'un système issu du \emph{monde réel} (ici une plaque solide chauffée observée par une caméra thermique), une première étape de \textbf{modélisation} consiste à formuler un \emph{modèle physique} continu sous la forme d'équations aux dérivées partielles (EDP), assorties de conditions initiales (CI), de conditions aux limites (CL) et de paramètres matériels. Dans la grande majorité des géométries industrielles, ces EDP n'admettent pas de solution analytique exacte : une étape de \textbf{résolution numérique} s'avère donc nécessaire. Elle repose sur la discrétisation du domaine géométrique en un \emph{maillage}, puis sur la traduction des équations continues en un système algébrique résolu par un \emph{code de calcul}.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[scale=1.0]
+        % Blocs principaux
+        \node[draw, rounded corners, fill=orange!15, text width=4.6cm, align=center, inner sep=6pt] (reel) at (0, 3.3)
+            {\textbf{Monde réel}\\[2pt]
+            \small Plaque plane chauffée\\
+            Mesures : caméra thermique};
+
+        \node[draw, rounded corners, fill=green!12, text width=4.6cm, align=center, inner sep=6pt] (phys) at (-4.3, 0)
+            {\textbf{Modèle physique}\\[2pt]
+            \small EDP (chaleur), CL, CI\\
+            Géométrie, paramètres ($\rho, c_p, \lambda$)};
+
+        \node[draw, rounded corners, fill=red!12, text width=4.6cm, align=center, inner sep=6pt] (code) at (4.3, 0)
+            {\textbf{Code de calcul}\\[2pt]
+            \small Volumes finis, maillage de Voronoï\\
+            Solveur linéaire, pas de temps $k$};
+
+        % Flèches
+        \draw[->, thick, blue!70!black] (reel.west) to[out=180, in=90] node[above left, black, font=\small] {Modélisation} (phys.north);
+        \draw[->, thick, blue!70!black] (-1.9, 0.35) -- (1.9, 0.35) node[midway, above, black, font=\small] {Résolution numérique};
+        \draw[<->, thick, violet!80!black] (-1.9, -0.35) -- (1.9, -0.35) node[midway, below, black, font=\small] {Vérification};
+        \draw[<->, thick, violet!80!black] (reel.east) to[out=0, in=90] node[above right, black, font=\small] {Validation} (code.north);
+    \end{tikzpicture}
+    \caption{Schéma synthétique de la démarche du numéricien appliquée au projet thermique, illustrant la distinction entre vérification et validation.}
+    \label{fig:numericien}
+\end{figure}
+
+La crédibilité d'une simulation numérique repose enfin sur deux démarches complémentaires qu'il convient de distinguer rigoureusement :
+\begin{itemize}
+    \item La \textbf{vérification} vise à s'assurer que le code de calcul résout \emph{correctement les équations} du modèle mathématique (absence d'erreurs d'implémentation, conservation de l'énergie, respect de l'ordre théorique de convergence lors du raffinement du maillage et du pas de temps).
+    \item La \textbf{validation} vise à vérifier que le modèle mathématique résolu représente \emph{fidèlement la réalité physique}, en confrontant les champs calculés à des mesures expérimentales indépendantes.
+\end{itemize}
+
+\subsection{Objectifs du projet et organisation du rapport}
+
+L'objectif de ce projet de deuxième année, mené sur les semestres 7 et 8, est de concevoir et de valider de bout en bout un code de calcul scientifique bidimensionnel simulant la conduction thermique instationnaire dans une plaque plane de géométrie quelconque (par exemple une plaque découpée en forme de tortue) chauffée par une résistance électrique. Le développement couvre quatre volets interdépendants :
+\begin{enumerate}
+    \item la génération automatique d'un maillage polygonal non structuré de type \textbf{Voronoï} adapté à la géométrie étudiée, via la construction préalable d'une triangulation de Delaunay ;
+    \item la discrétisation de l'équation de la chaleur par la \textbf{méthode des volumes finis} avec un schéma temporel implicite ;
+    \item la résolution des systèmes linéaires creux associés à chaque pas de temps par des \textbf{méthodes de Krylov} (gradient conjugué ou GMRES) ;
+    \item la \textbf{vérification} numérique du code suivie de sa \textbf{validation expérimentale} par comparaison avec des relevés issus d'une caméra thermique.
+\end{enumerate}
+
+Ce rapport bibliographique présente les fondements théoriques et algorithmiques nécessaires à la réalisation du projet. La section~\ref{sec:modele_physique} pose d'abord le cadre physique continu de la conduction thermique. La section~\ref{sec:maillage} synthétise ensuite la littérature consacrée aux triangulations de Delaunay et aux maillages de Voronoï, depuis les articles fondateurs de Bowyer \cite{bowyer1981} et Watson \cite{watson1981} jusqu'aux optimisations modernes détaillées dans la thèse de Marot \cite{marot2020}. La section~\ref{sec:vf} expose la méthode des volumes finis sur maillages généraux d'après l'étude de Herbin \cite{herbin1996}, ainsi que le traitement algébrique des systèmes linéaires. La section~\ref{sec:positionnement} positionne notre projet vis-à-vis de ces références, avant que la section~\ref{sec:plan} ne détaille le plan de travail prévisionnel pour la suite du projet.
+
+% ==============================================================================
+\section{Modélisation physique de la conduction thermique}
+\label{sec:modele_physique}
+% ==============================================================================
+
+Avant d'aborder la discrétisation géométrique et numérique, il convient de rappeler brièvement le phénomène physique étudié afin d'éclairer les choix mathématiques ultérieurs.
+
+On considère une plaque solide plane, représentée par un domaine ouvert borné $\Omega \subset \mathbb{R}^2$ de frontière $\partial \Omega$, sur un intervalle de temps $[0, T]$. Le champ de température $u(\mathbf{x}, t)$ (en kelvin ou en degrés Celsius) évolue sous l'effet de la diffusion thermique interne et d'une éventuelle source de chaleur volumique $f(\mathbf{x}, t)$ (chauffage par résistance électrique).
+
+Le transfert de chaleur par conduction est régi par la \textbf{loi de Fourier}, qui relie le vecteur densité de flux thermique $\mathbf{q}$ au gradient de température :
+\begin{equation}
+    \mathbf{q}(\mathbf{x}, t) = -\Lambda(\mathbf{x}) \nabla u(\mathbf{x}, t),
+    \label{eq:fourier}
+\end{equation}
+où $\Lambda(\mathbf{x})$ désigne le tenseur de conductivité thermique du matériau (qui se réduit à un scalaire $\lambda > 0$ dans le cas d'un matériau isotrope et homogène). Le signe négatif traduit le second principe de la thermodynamique : la chaleur s'écoule spontanément des zones chaudes vers les zones froides.
+
+En appliquant le bilan local de conservation de l'énergie thermique sur tout volume élémentaire fixe du solide (sans mouvement de fluide, donc sans convection), on obtient l'\textbf{équation de la chaleur} :
+\begin{equation}
+    \rho c_p \frac{\partial u}{\partial t}(\mathbf{x}, t) - \nabla \cdot \bigl(\Lambda(\mathbf{x}) \nabla u(\mathbf{x}, t)\bigr) = f(\mathbf{x}, t), \qquad (\mathbf{x}, t) \in \Omega \times ]0, T[,
+    \label{eq:chaleur_phys}
+\end{equation}
+où $\rho$ est la masse volumique du matériau et $c_p$ sa capacité thermique massique. En milieu homogène isotrope, la division par $\rho c_p$ fait apparaître la diffusivité thermique $\alpha = \lambda / (\rho c_p)$, ramenant l'équation à la forme parabolique classique $\partial_t u - \alpha \Delta u = \tilde{f}$ \cite{marot2020}.
+
+Pour que le problème soit mathématiquement bien posé, l'équation~\eqref{eq:chaleur_phys} doit être complétée par :
+\begin{itemize}
+    \item une \textbf{condition initiale} : $u(\mathbf{x}, 0) = u_0(\mathbf{x})$ pour tout $\mathbf{x} \in \Omega$ (par exemple, la plaque initialement à température ambiante) ;
+    \item des \textbf{conditions aux limites} sur $\partial \Omega \times ]0, T[$ : température imposée (condition de \emph{Dirichlet}, $u = g$), flux imposé (condition de \emph{Neumann}, $-\Lambda \nabla u \cdot \mathbf{n} = \phi$, avec $\phi = 0$ sur une frontière adiabatique isolée), ou échange convectif avec l'air ambiant (condition de \emph{Robin}, $-\Lambda \nabla u \cdot \mathbf{n} = h_{\text{conv}}(u - u_{\text{ext}})$).
+\end{itemize}
+
+Pour résoudre numériquement ce problème sur une plaque de contour arbitraire (courbe ou non convexe), une grille cartésienne régulière de type différences finies s'avère mal adaptée, car elle approche difficilement les frontières complexes. Il est donc nécessaire de recourir à un maillage non structuré dont les propriétés géométriques soient compatibles avec une discrétisation rigoureuse des flux diffusifs.
+
+% ==============================================================================
+\section{Génération de maillages : Delaunay et Voronoï}
+\label{sec:maillage}
+% ==============================================================================
+
+La qualité d'une simulation par volumes finis dépend étroitement des propriétés géométriques du maillage sous-jacent. En particulier, comme cela sera démontré dans la section~\ref{sec:vf}, la discrétisation classique des flux de diffusion requiert que le segment reliant les centres de deux cellules voisines soit orthogonal à leur arête commune \cite{herbin1996}. Le maillage de Voronoï satisfait cette contrainte par construction. En pratique, plutôt que de calculer directement les polygones de Voronoï par intersection de demi-plans --- méthode coûteuse et sujette aux erreurs de troncature \cite{watson1981, marot2020} ---, on construit d'abord sa structure duale : la \textbf{triangulation de Delaunay}.
+
+\subsection{Définitions géométriques et dualité Delaunay--Voronoï}
+
+Soit $S = \{P_1, P_2, \dots, P_n\}$ un ensemble de $n$ points distincts du plan euclidien $\mathbb{R}^2$, appelés \emph{germes} ou \emph{générateurs}.
+\begin{itemize}
+    \item Le \textbf{diagramme de Voronoï} (ou tessellation de Dirichlet \cite{bowyer1981}) associe à chaque germe $P_i$ une cellule convexe $C_i$ regroupant l'ensemble des points du plan plus proches de $P_i$ que de tout autre germe de $S$ :
+    \begin{equation}
+        C_i = \bigl\{ \mathbf{x} \in \mathbb{R}^2 \;\big|\; \|\mathbf{x} - P_i\| \leq \|\mathbf{x} - P_j\|, \;\forall j \neq i \bigr\}.
+    \end{equation}
+    Les frontières séparant deux cellules adjacentes $C_i$ et $C_j$ sont des segments portés par la \textbf{médiatrice} du segment $[P_i, P_j]$. Chaque arête de Voronoï est donc strictement perpendiculaire à la droite reliant les deux germes correspondants \cite{bowyer1981}. Les cellules associées aux points situés sur l'enveloppe convexe de $S$ sont non bornées, tandis que les cellules intérieures sont des polygones convexes fermés.
+    \item La \textbf{triangulation de Delaunay} $DT(S)$ est le graphe dual du diagramme de Voronoï : deux germes $P_i$ et $P_j$ sont reliés par une arête de Delaunay si et seulement si leurs cellules de Voronoï $C_i$ et $C_j$ partagent une arête commune \cite{bowyer1981, marot2020}.
+\end{itemize}
+
+Lorsque les points de $S$ sont en \emph{position générale} (en 2D, aucun quadruplet de points n'est cocyclique), la triangulation de Delaunay est unique et caractérisée par la \textbf{propriété du cercle circonscrit vide} \cite{watson1981, marot2020} : un triangle de sommets issus de $S$ appartient à $DT(S)$ si et seulement si son cercle circonscrit ne contient aucun autre point de $S$ en son intérieur strict. Par dualité, le centre du cercle circonscrit de chaque triangle de Delaunay est exactement un sommet du diagramme de Voronoï, équidistant des trois germes du triangle \cite{bowyer1981, watson1981}. La Figure~\ref{fig:delaunay_voronoi} illustre cette dualité ainsi que la propriété fondamentale d'orthogonalité.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[scale=1.25]
+        % Coordonnées exactes des germes (P0 au centre, P1..P6 autour)
+        % P0=(0,0), P1=(2.6,0), P2=(1.0,2.2), P3=(-1.6,2.0), P4=(-2.4,-0.4), P5=(-0.8,-2.2), P6=(1.2,-2.0)
+        % Circoncentres exacts (sommets de la cellule de Voronoï de P0) :
+        % V1=(1.30, 0.74), V2=(-0.25, 1.44), V3=(-1.33, 0.58), V4=(-1.09, -0.85), V5=(0.12, -1.29), V6=(1.30, -0.58)
+
+        % Cellule de Voronoï centrale K (remplissage léger)
+        \fill[blue!10] (1.30, 0.74) -- (-0.25, 1.44) -- (-1.33, 0.58) -- (-1.09, -0.85) -- (0.12, -1.29) -- (1.30, -0.58) -- cycle;
+
+        % Triangulation de Delaunay (lignes pointillées grises)
+        \draw[dashed, gray!80, thick] (0,0) -- (2.6,0);
+        \draw[dashed, gray!80, thick] (0,0) -- (1.0,2.2);
+        \draw[dashed, gray!80, thick] (0,0) -- (-1.6,2.0);
+        \draw[dashed, gray!80, thick] (0,0) -- (-2.4,-0.4);
+        \draw[dashed, gray!80, thick] (0,0) -- (-0.8,-2.2);
+        \draw[dashed, gray!80, thick] (0,0) -- (1.2,-2.0);
+
+        \draw[dashed, gray!80, thick] (2.6,0) -- (1.0,2.2) -- (-1.6,2.0) -- (-2.4,-0.4) -- (-0.8,-2.2) -- (1.2,-2.0) -- cycle;
+
+        % Arêtes de Voronoï extérieures (semi-droites vers l'extérieur)
+        \draw[thick, blue!75!black] (1.30, 0.74) -- (2.40, 1.54);
+        \draw[thick, blue!75!black] (-0.25, 1.44) -- (-0.33, 2.55);
+        \draw[thick, blue!75!black] (-1.33, 0.58) -- (-2.40, 0.94);
+        \draw[thick, blue!75!black] (-1.09, -0.85) -- (-1.95, -1.62);
+        \draw[thick, blue!75!black] (0.12, -1.29) -- (0.21, -2.42);
+        \draw[thick, blue!75!black] (1.30, -0.58) -- (2.35, -1.31);
+
+        % Contour de la cellule de Voronoï centrale K
+        \draw[very thick, blue!75!black] (1.30, 0.74) -- (-0.25, 1.44) -- (-1.33, 0.58) -- (-1.09, -0.85) -- (0.12, -1.29) -- (1.30, -0.58) -- cycle;
+
+        % Mise en évidence de l'arête commune epsilon et de l'orthogonalité
+        \draw[ultra thick, red!75!black] (1.30, -0.58) -- (1.30, 0.74);
+        \draw[thick, black] (0,0) -- (2.6,0);
+
+        % Symbole d'angle droit à l'intersection (1.30, 0)
+        \draw[thick, red!75!black] (1.30, 0.20) -- (1.10, 0.20) -- (1.10, 0.0);
+
+        % Germes (sommets de Delaunay / centres de mailles)
+        \foreach \x/\y in {0/0, 2.6/0, 1.0/2.2, -1.6/2.0, -2.4/-0.4, -0.8/-2.2, 1.2/-2.0}{
+            \fill[black] (\x,\y) circle (2pt);
+        }
+
+        % Sommets de Voronoï (centres des cercles circonscrits)
+        \foreach \x/\y in {1.30/0.74, -0.25/1.44, -1.33/0.58, -1.09/-0.85, 0.12/-1.29, 1.30/-0.58}{
+            \fill[blue!75!black] (\x,\y) circle (1.8pt);
+        }
+
+        % Annotations
+        \node[below left, font=\small] at (0,0) {$x_K$};
+        \node[below right, font=\small] at (2.6,0) {$x_{K'}$};
+        \node[blue!75!black, font=\small] at (-0.45, 0.55) {Cellule $K$};
+        \node[right, red!75!black, font=\small] at (1.32, 0.35) {$\epsilon$};
+        \node[below, font=\footnotesize] at (0.65, -0.05) {$d_\epsilon$};
+    \end{tikzpicture}
+    \caption{Dualité entre triangulation de Delaunay (traits pointillés) et diagramme de Voronoï (traits pleins bleus). Le segment $[x_K, x_{K'}]$ reliant deux germes voisins est orthogonal à l'arête commune $\epsilon$ (en rouge).}
+    \label{fig:delaunay_voronoi}
+\end{figure}
+
+\subsection{L'algorithme incrémental de Bowyer--Watson : fondements historiques}
+
+L'algorithme le plus répandu pour construire une triangulation de Delaunay en dimension quelconque est la méthode incrémentale publiée simultanément et indépendamment en 1981 par Adrian Bowyer \cite{bowyer1981} et David F. Watson \cite{watson1981} dans le même numéro de \emph{The Computer Journal}. Tous deux partent d'une structure de Delaunay initiale valide englobant l'ensemble des points à insérer, puis introduisent les points un par un en réparant localement la triangulation là où la propriété de la sphère circonscrite vide est violée. Bien que mathématiquement équivalentes, leurs deux formulations originales présentent des choix de représentation distincts :
+
+\begin{itemize}
+    \item \textbf{L'approche de Bowyer \cite{bowyer1981} :} Bowyer représente directement la structure topologique des \emph{sommets de Voronoï} en dimension $k \ge 2$. Chaque sommet de la tessellation est stocké par deux listes de longueur $k+1$ : ses $k+1$ points générateurs (qui forment un simplexe de Delaunay) et ses $k+1$ sommets de Voronoï voisins opposés. Lors de l'insertion d'un nouveau point $Q$ à l'intérieur de l'enveloppe convexe, l'algorithme identifie d'abord un premier sommet de Voronoï à supprimer (plus proche de $Q$ que de ses générateurs) par une marche de voisin en voisin, puis détermine par parcours en arbre l'ensemble des sommets invalidés, supprime les contiguïtés caduques et crée les nouveaux sommets autour de $Q$. Bowyer montre que, hors étape de localisation (en $O(n^{1/k})$ par marche depuis le centroïde), le travail par insertion est local et en temps constant, conduisant à une complexité globale en $O(a_k n^{1+1/k} + b_k n)$ (et $O(n \log n)$ si les points sont préalablement triés). Il souligne également qu'en 2D, la formule d'Euler--Poincaré garantit un nombre moyen de sommets par cellule de Voronoï exactement égal à $6$.
+
+    \item \textbf{L'approche de Watson \cite{watson1981} :} Watson adopte une formulation duale centrée sur les \emph{$n$-simplexes de Delaunay}, chaque simplexe étant stocké comme un $(n+1)$-uplet d'indices de sommets accompagné des coordonnées de son centre circonscrit et du carré de son rayon (ce qui évite le calcul coûteux des racines carrées). Pour chaque nouveau point, l'algorithme recense tous les simplexes dont la sphère circonscrite contient le point : leur réunion forme un polytope simplicial creux (la \emph{cavité}). L'astuce clé de Watson consiste à extraire toutes les $(n-1)$-faces de ces simplexes supprimés et à éliminer celles qui apparaissent en double (faces intérieures à la cavité) : les faces restantes, uniques, constituent exactement la frontière de la cavité et sont reconnectées au nouveau point pour former les nouveaux simplexes. Watson propose en outre un pré-tri selon la première coordonnée permettant d'archiver progressivement les simplexes définitifs derrière un front d'avancement, réduisant la complexité à $O(N^{(2n-1)/n})$ et la mémoire à $O(N^{(n-1)/n})$.
+\end{itemize}
+
+Les deux auteurs identifient deux difficultés pratiques majeures dès 1981 :
+\begin{enumerate}
+    \item \textbf{L'insertion hors enveloppe convexe :} pour garantir qu'un nouveau point intersecte toujours au moins un cercle circonscrit, Bowyer et Watson initialisent la triangulation par un \emph{super-simplexe} artificiel (un grand triangle en 2D) englobant l'intégralité du nuage de points, dont les simplexes incidents aux sommets artificiels sont écartés en fin d'algorithme \cite{bowyer1981, watson1981}.
+    \item \textbf{Les cas dégénérés et erreurs d'arrondi :} lorsque $k+2$ points sont cocycliques ou presque cocycliques (4 points en 2D), les erreurs d'arrondi en virgule flottante peuvent produire des décisions géométriques incohérentes et corrompre la topologie du maillage. Bowyer contourne le problème par un choix logique cohérent produisant une arête de longueur nulle, tandis que Watson suggère d'écarter les points ambigus ou de recourir à une précision accrue \cite{bowyer1981, watson1981}.
+\end{enumerate}
+
+\subsection{Approches modernes et optimisations algorithmiques}
+
+Près de quarante ans plus tard, la thèse de doctorat de Célestin Marot \cite{marot2020} offre une synthèse complète de l'état de l'art et présente une implémentation séquentielle et parallèle hautement optimisée de l'algorithme de Bowyer--Watson (la bibliothèque \texttt{HXT}, intégrée à Gmsh). Bien que ses travaux visent principalement la génération de maillages tétraédriques 3D massifs (jusqu'à trois milliards de tétraèdres en moins d'une minute sur architecture multi-cœurs), l'architecture modulaire qu'il formalise s'applique directement à la dimension 2.
+
+D'après Marot \cite{marot2020}, l'algorithme séquentiel de Bowyer--Watson se décompose en cinq fonctions principales :
+\begin{enumerate}
+    \item \textbf{\texttt{INIT()} :} Initialise la triangulation à partir d'un premier simplexe de volume (ou d'aire en 2D) strictement positif formé par les premiers points non colinéaires du jeu de données. Plutôt que de recourir à un super-triangle englobant de très grande taille (susceptible d'induire des imprécisions numériques), Marot privilégie la méthode du \textbf{sommet fantôme} (\emph{ghost vertex}) situé à l'infini \cite{marot2020}. Chaque arête extérieure de l'enveloppe convexe est reliée à ce sommet virtuel $G$, formant des triangles fantômes qui couvrent tout l'extérieur du domaine ; le cercle circonscrit dégénéré d'un triangle fantôme $abG$ correspond alors au demi-plan ouvert du côté extérieur à l'arête $[ab]$ (augmenté du segment $[ab]$ lui-même). Cette astuce permet d'insérer des points hors de l'enveloppe convexe courante sans modifier le cœur de l'algorithme.
+
+    \item \textbf{\texttt{SORT()} :} Trie préalablement les points à insérer afin d'améliorer la localité spatiale. Marot exploite des \textbf{courbes remplissantes} (\emph{space-filling curves}) telles que la courbe de Hilbert ou sa variante fermée, la courbe de Moore, qui associent à des coordonnées multidimensionnelles un indice entier 1D tout en garantissant que deux points d'indices proches sont géométriquement proches dans l'espace \cite{marot2020}. Toutefois, un tri spatial pur conduirait à des cavités pathologiquement grandes lors des insertions successives ; il est donc combiné à une organisation en rondes aléatoires de taille croissante dite \textbf{BRIO} (\emph{Biased Randomized Insertion Order}) \cite{amenta2003, marot2020}. Ce couplage garantit en pratique une complexité constante pour les trois étapes suivantes.
+
+    \item \textbf{\texttt{WALK()} :} Localise le simplexe (triangle en 2D) contenant le nouveau point $p_{k+1}$ à insérer. En tirant parti de la localité spatiale assurée par \texttt{SORT()}, la marche démarre depuis un triangle issu de la dernière boule de Delaunay créée autour de $p_k$. À chaque étape, on teste l'orientation du point $p_{k+1}$ par rapport aux arêtes du triangle courant (test de visibilité basé sur le signe de l'aire orientée \texttt{orient2d}, analogue 2D de \texttt{orient3d}) : on dit que $p_{k+1}$ est \emph{visible} depuis une arête si le triangle formé par cette arête et $p_{k+1}$ possède une aire signée négative \cite{marot2020}. La marche traverse une arête visible vers le triangle adjacent et s'arrête lorsqu'aucune arête du triangle courant ne voit $p_{k+1}$, ce qui prouve que le point se situe à l'intérieur du triangle.
+
+    \item \textbf{\texttt{CAVITY()} :} À partir du triangle localisé par \texttt{WALK()}, explore les triangles voisins par un parcours en largeur (\emph{breadth-first search}) pour recenser tous les triangles dont le cercle circonscrit contient $p_{k+1}$. Cet ensemble forme une cavité étoilée $\mathcal{C}(DT_k, p_{k+1})$ dont tous les triangles sont marqués pour suppression. L'opération critique est l'évaluation du prédicat géométrique d'inclusion dans le cercle circonscrit (\texttt{inCircle} en 2D, \texttt{inSphere} en 3D), formulé comme le signe d'un déterminant. Pour garantir une robustesse absolue face aux erreurs d'arrondi et aux points cocycliques, les implémentations modernes emploient des prédicats à précision adaptative \cite{shewchuk1997} couplés à une perturbation symbolique (\emph{Simulation of Simplicity}) \cite{marot2020}.
+
+    \item \textbf{\texttt{DELAUNAYBALL()} :} Reconstruit la triangulation à l'intérieur de la cavité creuse en reliant chaque arête de la frontière de la cavité au nouveau point $p_{k+1}$, formant ainsi la \emph{boule de Delaunay} $\mathcal{B}(DT_k, p_{k+1})$ qui préserve la propriété du cercle circonscrit vide \cite{marot2020}. La fonction met enfin à jour les relations d'adjacence entre les triangles nouvellement créés et leurs voisins extérieurs à la cavité, étape optimisée chez Marot grâce à des structures de données contiguës en mémoire et une table de correspondance locale.
+\end{enumerate}
+
+Pour les besoins spécifiques de la génération de maillages volumiques 3D, Marot complète cet algorithme par un partitionnement parallèle sans verrous basé sur la courbe de Moore, un raffinement adaptatif et une phase d'amélioration topologique (\emph{Small Polyhedron Reconnection}, SPR) destinée à éliminer les tétraèdres aplatis (\emph{slivers}) \cite{marot2020}.
+
+\subsection{Passage au maillage de Voronoï et découpe du domaine}
+
+Une fois la triangulation de Delaunay achevée pour l'ensemble des germes, la construction du maillage dual de Voronoï est directe \cite{bowyer1981, watson1981}. Pour chaque triangle de Delaunay, on calcule les coordonnées du centre de son cercle circonscrit, qui devient un sommet du diagramme de Voronoï. Deux sommets de Voronoï sont reliés par une arête si et seulement si les deux triangles de Delaunay correspondants partagent une arête commune. Autour d'un germe intérieur $P_i$, l'enchaînement cyclique des centres des cercles circonscrits de tous les triangles incidents à $P_i$ forme un polygone convexe fermé (qui compte en moyenne 6 sommets en 2D d'après la relation d'Euler--Poincaré \cite{bowyer1981}, et non systématiquement six).
+
+Enfin, les cellules de Voronoï situées en périphérie du nuage de points s'étendent à l'infini ou débordent hors de la géométrie physique de la pièce. Une étape de \textbf{découpe} (\emph{clipping}) des cellules frontières par le contour exact $\partial \Omega$ du domaine étudié est donc indispensable afin d'obtenir un maillage conforme à la forme de la plaque (rectangulaire, circulaire ou complexe telle qu'une forme de tortue) tout en préservant l'appartenance des germes aux cellules de bord.
+
+% ==============================================================================
+\section{Méthode des volumes finis et résolution linéaire}
+\label{sec:vf}
+% ==============================================================================
+
+Le maillage de Voronoï étant construit, il s'agit maintenant de discrétiser l'équation de la chaleur~\eqref{eq:chaleur_phys} sur cet ensemble de cellules polygonales. L'article de Raphaèle Herbin \cite{herbin1996} fournit le socle mathématique rigoureux justifiant l'emploi de la méthode des volumes finis sur des maillages non structurés généraux, ainsi que les preuves de stabilité et de convergence associées.
+
+\subsection{Cadre mathématique et condition d'admissibilité}
+
+Herbin \cite{herbin1996} étudie des équations linéaires de convection-diffusion stationnaires et instationnaires sur un domaine polygonal ouvert borné $\Omega \subset \mathbb{R}^N$ ($N \geq 1$), avec un tenseur de diffusion symétrique défini positif $\Lambda(\mathbf{x})$ pouvant présenter des discontinuités le long des arêtes du maillage. Le domaine est partitionné en un maillage $\mathcal{T}$ de volumes de contrôle polygonaux fermés $K$, dont l'ensemble des arêtes est noté $\mathcal{E}$ (et $\mathcal{E}(K)$ l'ensemble des arêtes bordant la maille $K$).
+
+Pour que le schéma à deux points proposé soit consistant et convergent, Herbin formule une \textbf{hypothèse géométrique fondamentale d'admissibilité} (Hypothèse 4 de \cite{herbin1996}) : il doit exister un jeu de points $(x_K)_{K \in \mathcal{T}}$ (avec $x_K \in K$) et $(y_\epsilon)_{\epsilon \in \mathcal{E}}$ (avec $y_\epsilon \in \epsilon$) tel que, pour chaque maille $K$ et chaque arête $\epsilon \in \mathcal{E}(K)$, la droite reliant $x_K$ à $y_\epsilon$ soit \textbf{orthogonale} à l'arête $\epsilon$ (au sens du produit scalaire induit par $\Lambda_K$, c'est-à-dire l'orthogonalité euclidienne usuelle dans le cas isotrope $\Lambda = \lambda I$), et que la distance $d_\epsilon = d(x_K, x_{K'})$ entre deux centres adjacents soit strictement positive.
+
+Comme illustré sur la Figure~\ref{fig:delaunay_voronoi}, cette propriété d'orthogonalité est \textbf{automatiquement satisfaite par construction} pour un maillage de Voronoï, les arêtes étant portées par les médiatrices des segments reliant les germes voisins \cite{bowyer1981, herbin1996}. C'est précisément cette adéquation mathématique qui justifie le couplage entre génération de maillage de Voronoï et discrétisation par volumes finis.
+
+\subsection{Discrétisation spatiale des flux diffusifs et conservativité}
+
+Le principe de la méthode des volumes finis consiste à intégrer l'EDP sur chaque volume de contrôle $K \in \mathcal{T}$, puis à appliquer le théorème de la divergence pour transformer l'intégrale du terme diffusif en une somme de flux traversant les arêtes $\epsilon \in \mathcal{E}(K)$ :
+\begin{equation}
+    \int_K -\nabla \cdot \bigl(\Lambda(\mathbf{x}) \nabla u\bigr) \, \mathrm{d}\mathbf{x}
+    = \sum_{\epsilon \in \mathcal{E}(K)} \int_\epsilon -\Lambda(\mathbf{x}) \nabla u \cdot \mathbf{n}_{K,\epsilon} \, \mathrm{d}s,
+\end{equation}
+où $\mathbf{n}_{K,\epsilon}$ est la normale unitaire extérieure à $K$ sur l'arête $\epsilon$.
+
+En notant $u_K$ l'inconnue discrète approchant la température $u(x_K)$ au centre de la maille $K$, Herbin \cite{herbin1996} approche le flux diffusif sortant $F_{K,\epsilon} \approx \int_\epsilon -\Lambda_K \nabla u \cdot \mathbf{n}_{K,\epsilon}\,\mathrm{d}s$ à travers une arête intérieure $\epsilon = K \cap K'$ en éliminant localement l'inconnue auxiliaire $u_\epsilon$ sur l'arête grâce à la continuité du flux ($F_{K,\epsilon} + F_{K',\epsilon} = 0$). On obtient ainsi le flux numérique à deux points :
+\begin{equation}
+    F_{K,\epsilon} = -\tau_{K,\epsilon} \bigl(u_{K'} - u_K\bigr),
+    \label{eq:flux_interne}
+\end{equation}
+où $\tau_{K,\epsilon}$ est le coefficient de transmissivité de l'arête $\epsilon$. Dans le cas général d'un milieu hétérogène (conductivité $\lambda_{K,\epsilon} = |\Lambda_K \mathbf{n}_{K,\epsilon}|$ discontinue à travers $\epsilon$), Herbin établit l'expression par moyenne harmonique pondérée :
+\begin{equation}
+    \tau_{K,\epsilon} = |\epsilon| \frac{\lambda_{K,\epsilon}\,\lambda_{K',\epsilon}}{\lambda_{K,\epsilon}\,d(x_{K'}, \epsilon) + \lambda_{K',\epsilon}\,d(x_K, \epsilon)},
+    \label{eq:transmissivite_gen}
+\end{equation}
+avec $|\epsilon|$ la longueur de l'arête $\epsilon$ et $d(x_K, \epsilon)$ la distance orthogonale du centre $x_K$ à l'arête $\epsilon$. Pour une plaque constituée d'un unique matériau isotrope homogène ($\lambda_{K,\epsilon} = \lambda_{K',\epsilon} = \lambda$) et puisque $d(x_K, \epsilon) + d(x_{K'}, \epsilon) = d_\epsilon$, cette formule se simplifie immédiatement en :
+\begin{equation}
+    \tau_{K,\epsilon} = |\epsilon| \frac{\lambda}{d_\epsilon}.
+    \label{eq:transmissivite_hom}
+\end{equation}
+
+L'expression~\eqref{eq:flux_interne} garantit la \textbf{conservativité locale} exacte du schéma : le flux de chaleur quittant la maille $K$ à travers $\epsilon$ est rigoureusement opposé à celui quittant $K'$ ($F_{K',\epsilon} = -F_{K,\epsilon}$), assurant ainsi la conservation globale de l'énergie thermique sur l'ensemble de la plaque.
+
+Sur une arête de bord $\epsilon \subset \partial \Omega$, l'expression du flux numérique dépend de la condition aux limites imposée \cite{herbin1996} :
+\begin{itemize}
+    \item pour une condition de \textbf{Dirichlet} ($u = g_\epsilon$ imposé au point $y_\epsilon$ du bord, avec $x_K \neq y_\epsilon$) :
+    \begin{equation}
+        F_{K,\epsilon} = -|\epsilon| \frac{\lambda_{K,\epsilon}}{d(x_K, \epsilon)} \bigl(g_\epsilon - u_K\bigr) ;
+        \label{eq:flux_dirichlet}
+    \end{equation}
+    \item pour une condition de \textbf{Neumann} homogène (bord thermiquement isolé), le flux sortant est directement nul : $F_{K,\epsilon} = 0$ \cite{herbin1996}.
+\end{itemize}
+
+\subsection{Discrétisation temporelle implicite et adaptation au problème}
+
+Dans le cadre évolutif, Herbin \cite{herbin1996} discrétise l'intervalle $[0, T]$ avec un pas de temps uniforme $k = T/M$ (aux instants $t_n = n k$, $n \in \{0, \dots, M\}$) et propose un schéma d'Euler implicite en temps pour l'équation générale de convection-diffusion-réaction. En conservant la convention de signe cohérente avec le cas stationnaire (équation~(3) de \cite{herbin1996}) et avec la définition~\eqref{eq:flux_interne} du flux sortant, le bilan discret sur chaque maille $K$ s'écrit :
+\begin{equation}
+    |K| \frac{u_K^{n+1} - u_K^n}{k} + \sum_{\epsilon \in \mathcal{E}(K)} F_{K,\epsilon}^{n+1} + \sum_{\epsilon \in \mathcal{E}(K)} v_\epsilon u_{\epsilon,+}^{n+1} + |K|\,b\,u_K^{n+1} = |K|\,f_K^n,
+    \label{eq:herbin_general}
+\end{equation}
+où $|K|$ désigne l'aire (mesure de Lebesgue 2D) de la cellule $K$, $v_\epsilon = |\epsilon|\,\mathbf{v}\cdot\mathbf{n}_{K,\epsilon}$ le flux convectif décentré amont, $b \geq 0$ un coefficient de réaction ou de dissipation volumique, et $f_K^n = f(x_K, t_n)$ le terme source.
+
+Des hypothèses physiques propres à notre plaque solide permettent de simplifier ce schéma général :
+\begin{itemize}
+    \item \textbf{Absence de convection interne ($\mathbf{v} = \mathbf{0}$) :} le transfert thermique s'effectuant par pure conduction dans une plaque solide immobile, le terme convectif $\sum_{\epsilon \in \mathcal{E}(K)} v_\epsilon u_{\epsilon,+}^{n+1}$ s'annule identiquement.
+    \item \textbf{Traitement des pertes surfaciques ($b = 0$ en première approche) :} si l'on suppose dans un premier modèle que les faces supérieure et inférieure de la plaque sont parfaitement isolées thermiquement, aucune dissipation volumique vers l'air ambiant n'intervient et $b = 0$. Notons toutefois que si la confrontation expérimentale avec la caméra thermique révèle des pertes convectives ou radiatives non négligeables sur les faces de la plaque, la structure de l'équation~\eqref{eq:herbin_general} permettra de réintroduire aisément un terme de perte linéaire $b(u_K^{n+1} - u_{\text{ext}})$.
+\end{itemize}
+
+En intégrant le facteur calorifique $\rho c_p$ issu de l'équation~\eqref{eq:chaleur_phys} (ou de manière équivalente en normalisant $\lambda$ et $f$ par $\rho c_p$), le schéma numérique implicite retenu pour la conduction pure devient :
+\begin{equation}
+    \rho c_p |K| \frac{u_K^{n+1} - u_K^n}{k} + \sum_{\epsilon \in \mathcal{E}(K)} F_{K,\epsilon}^{n+1} = |K|\,f_K^n, \qquad \forall K \in \mathcal{T}, \quad \forall n \in \{0, \dots, M-1\},
+    \label{eq:schema_thermique}
+\end{equation}
+initialisé par $u_K^0 = u_0(x_K)$. En remplaçant $F_{K,\epsilon}^{n+1}$ par $-\tau_{K,\epsilon}(u_{K'}^{n+1} - u_K^{n+1})$, on vérifie aisément la cohérence physique : si une cellule voisine $K'$ est plus chaude que $K$ ($u_{K'}^{n+1} > u_K^{n+1}$), le flux $F_{K,\epsilon}^{n+1}$ est négatif (flux entrant dans $K$) et contribue à faire augmenter $u_K^{n+1}$.
+
+Le choix d'un \textbf{schéma implicite en temps} est déterminant sur un maillage de Voronoï non structuré. En effet, un schéma explicite serait soumis à une condition de stabilité de type Courant--Friedrichs--Lewy (CFL) imposant $k = \mathcal{O}(h_{\min}^2 / \alpha)$, où $h_{\min}$ est la taille de la plus petite maille. La présence éventuelle de très courtes arêtes ou de petites cellules dans un maillage de Voronoï non structuré imposerait alors des pas de temps extrêmement restrictifs et des temps de calcul prohibitifs. À l'inverse, le schéma implicite~\eqref{eq:schema_thermique} est \textbf{inconditionnellement stable}, ce qui autorise le choix du pas de temps $k$ uniquement en fonction de la précision temporelle souhaitée.
+
+\subsection{Estimation d'erreur et convergence}
+
+Sous les hypothèses d'admissibilité du maillage et de régularité par morceaux de la solution exacte ($u|_{K \times [t_n, t_{n+1}]} \in C^2$), Herbin démontre l'existence et l'unicité de la solution discrète $(u_K^n)_{K \in \mathcal{T}}$ à chaque pas de temps, ainsi qu'une majoration rigoureuse de l'erreur globale en norme $L^2$ discrète (Théorème~2 de \cite{herbin1996}). En posant $e_K^n = u(x_K, t_n) - u_K^n$ et $h = \sup_{K \in \mathcal{T}} \mathrm{diam}(K)$, il existe une constante $C > 0$, indépendante de $h$ et de $k$, telle que :
+\begin{equation}
+    \left( \sum_{K \in \mathcal{T}} |K|\,\bigl(e_K^n\bigr)^2 \right)^{1/2} \leq C\,(h + k), \qquad \forall n \in \{0, \dots, M\}.
+    \label{eq:estimation_erreur}
+\end{equation}
+
+Ce résultat théorique établit que le schéma de volumes finis implicite est d'\textbf{ordre 1 en espace et en temps} (la preuve s'appuyant sur la conservativité des flux, les développements de Taylor locaux et une inégalité de Poincaré discrète \cite{herbin1996}). D'un point de vue pratique, l'inégalité~\eqref{eq:estimation_erreur} constitue un critère quantitatif essentiel pour l'étape de \textbf{vérification} du code : un raffinement simultané du maillage ($h \to 0$) et du pas de temps ($k \to 0$) doit faire décroître l'erreur en norme $L^2$ au moins linéairement vers zéro.
+
+\subsection{Résolution des systèmes linéaires creux}
+
+La contrepartie de la stabilité inconditionnelle du schéma implicite~\eqref{eq:schema_thermique} est la nécessité de résoudre, à chaque itération temporelle $n \to n+1$, un système linéaire de la forme :
+\begin{equation}
+    \mathbf{A}\,\mathbf{U}^{n+1} = \mathbf{B}^n,
+    \label{eq:sys_lin}
+\end{equation}
+où $\mathbf{U}^{n+1} \in \mathbb{R}^{N_{\text{cell}}}$ rassemble les températures inconnues aux centres des $N_{\text{cell}}$ cellules de Voronoï.
+
+La matrice $\mathbf{A}$ présente des propriétés structurelles remarquables directement héritées du schéma volumes finis :
+\begin{itemize}
+    \item elle est fortement \textbf{creuse} : chaque ligne $K$ ne comporte de termes non nuls que sur la diagonale et aux colonnes correspondant aux cellules voisines $K'$ partageant une arête avec $K$ (soit environ 7 entrées non nulles par ligne en moyenne en 2D) ;
+    \item dans le cas de la conduction pure avec des flux symétriques ($\tau_{K,\epsilon} = \tau_{K',\epsilon} > 0$), $\mathbf{A}$ est \textbf{symétrique, à diagonale strictement dominante et définie positive} (grâce au terme d'accumulation $\rho c_p |K|/k > 0$ sur la diagonale).
+\end{itemize}
+
+Pour des maillages fins comportant plusieurs milliers ou dizaines de milliers de cellules, les solveurs directs (type factorisation LU) deviennent pénalisants en mémoire et en temps de calcul à cause du remplissage (\emph{fill-in}). On privilégie donc un stockage creux (par exemple CSR, \emph{Compressed Sparse Row}) couplé à des \textbf{méthodes itératives de sous-espaces de Krylov} \cite{saad2003} :
+\begin{itemize}
+    \item la méthode du \textbf{gradient conjugué} (\emph{Conjugate Gradient}, CG), optimale pour les matrices symétriques définies positives ;
+    \item la méthode \textbf{GMRES} (\emph{Generalized Minimal Residual}), plus générale, qui conserve toute son efficacité si la matrice perd sa symétrie (par exemple lors de l'ajout ultérieur de termes non symétriques ou de traitements spécifiques aux frontières).
+\end{itemize}
+
+% ==============================================================================
+\section{Positionnement scientifique de l'étude}
+\label{sec:positionnement}
+% ==============================================================================
+
+L'étude bibliographique menée s'appuie sur quatre références principales qui couvrent des horizons scientifiques et historiques distincts : la géométrie algorithmique pionnière des années 1980 \cite{bowyer1981, watson1981}, l'analyse numérique des volumes finis des années 1990 \cite{herbin1996} et le calcul haute performance moderne pour la génération de maillages \cite{marot2020}. Le Tableau~\ref{tab:positionnement} synthétise les apports de chacun de ces travaux et précise les choix retenus pour positionner notre projet dans ce paysage scientifique.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{2.3cm}p{1.6cm}p{4.3cm}p{5.8cm}@{}}
+        \toprule
+        \textbf{Référence} & \textbf{Dimension / Cadre} & \textbf{Contribution principale} & \textbf{Positionnement et usage dans notre projet} \\
+        \midrule
+        Bowyer (1981) \cite{bowyer1981} & $k$D ($k \ge 2$), Voronoï & Insertion incrémentale stockant les sommets de Voronoï ; complexité $O(n^{1+1/k})$ ; moyenne de 6 arêtes en 2D. & Base conceptuelle de la dualité et de l'insertion locale ; non retenu pour le stockage direct des sommets de Voronoï. \\
+        \addlinespace
+        Watson (1981) \cite{watson1981} & $n$D, Delaunay & Stockage dual par simplexes ; reconstruction de la cavité via les faces frontières uniques ; rayons au carré. & Principe algorithmique central retenu pour la mise à jour de la cavité en 2D (triangulation de Delaunay puis passage au dual). \\
+        \addlinespace
+        Marot (2020) \cite{marot2020} & 3D massif, HPC / MEF & Architecture en 5 étapes, tri Hilbert/Moore + BRIO, sommet fantôme, parallélisme multi-cœurs, optimisation SPR. & Adoption de la décomposition modulaire (\texttt{INIT}, \texttt{SORT}, \texttt{WALK}, \texttt{CAVITY}, \texttt{DELAUNAYBALL}) et vigilance sur les prédicats ; parallélisme 3D et SPR écartés (hors besoin 2D). \\
+        \addlinespace
+        Herbin (1996) \cite{herbin1996} & $N$D, VF généraux & Schéma VF à deux points sur maillages orthogonaux, convection-diffusion, $\Lambda$ matriciel discontinu, erreur $O(h+k)$. & Socle théorique direct du solveur thermique, spécialisé en 2D conduction pure ($v=0$, $\Lambda=\lambda I$), étendu aux CL de Neumann/Robin et couplé aux solveurs de Krylov. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Synthèse critique des quatre références principales et positionnement de notre étude.}
+    \label{tab:positionnement}
+\end{table}
+
+Notre projet se distingue par trois choix méthodologiques assumés qui assurent la cohérence entre complexité de développement et rigueur scientifique :
+
+\paragraph{1. Choix du couplage maillage de Voronoï -- Volumes Finis.}
+Alors que Marot \cite{marot2020} développe des maillages triangulaires et tétraédriques principalement destinés à la méthode des éléments finis (MEF), notre projet s'inscrit dans le cadre de la \textbf{méthode des volumes finis} (MVF). Comparée aux différences finies (inadaptées aux contours courbes ou complexes) et aux éléments finis (qui ne garantissent pas nativement la conservation locale des flux sur chaque cellule), la MVF sur maillage de Voronoï offre simultanément la flexibilité géométrique des maillages non structurés, la conservativité exacte de l'énergie et la vérification native de la condition d'orthogonalité de Herbin \cite{herbin1996}.
+
+\paragraph{2. Compromis algorithmique entre simplicité 2D et robustesse moderne.}
+La taille typique des maillages 2D requis pour notre plaque thermique (de quelques centaines à quelques dizaines de milliers de cellules) ne justifie pas la complexité d'une parallélisation sur mémoire partagée ni des opérateurs d'optimisation 3D (\emph{edge removal}, \emph{Growing SPR Cavity}) conçus par Marot pour éliminer les tétraèdres dégénérés \cite{marot2020}. En revanche, l'adoption d'une implémentation séquentielle claire inspirée de Watson \cite{watson1981} et structurée selon les cinq étapes de Marot \cite{marot2020} --- en accordant une attention particulière à la localisation (\texttt{WALK}), au traitement des frontières (super-triangle ou sommet fantôme) et à la découpe du domaine --- constitue le meilleur compromis entre performance, lisibilité et fiabilité du code.
+
+\paragraph{3. Spécialisation du cadre de Herbin et ouverture vers la V\&V.}
+L'article de Herbin \cite{herbin1996} établit un cadre théorique très général (convection-diffusion, conductivité matricielle discontinue, conditions de Dirichlet). Notre étude en réalise une mise en œuvre ciblée sur la conduction thermique 2D ($\mathbf{v}=\mathbf{0}$), tout en dépassant le cadre purement analytique de l'article sur deux plans essentiels au métier de numéricien : l'implémentation effective de solveurs linéaires creux de type Krylov (gradient conjugué / GMRES \cite{saad2003}) et l'intégration complète dans une démarche de \textbf{vérification et validation}. En particulier, la borne théorique~\eqref{eq:estimation_erreur} servira de référence pour vérifier l'ordre de convergence du code sur des solutions analytiques ou manufacturées, avant la confrontation finale aux mesures expérimentales par caméra thermique.
+
+% ==============================================================================
+\section{Plan de travail prévisionnel}
+\label{sec:plan}
+% ==============================================================================
+
+Afin de mener à bien la conception, la vérification et la validation du code de calcul sur les deux semestres (S7 et S8), le travail de l'équipe a été découpé en six phases séquentielles et modulaires. Cette organisation permet de développer en parallèle les briques géométriques et algébriques, puis de les intégrer progressivement avant la campagne expérimentale. Le Tableau~\ref{tab:plan_travail} récapitule les tâches, les livrables attendus et leur état d'avancement prévisionnel.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}p{1.2cm}p{3.6cm}p{5.8cm}p{1.8cm}p{1.8cm}@{}}
+        \toprule
+        \textbf{Phase} & \textbf{Intitulé} & \textbf{Tâches principales et livrables} & \textbf{Période} & \textbf{Statut} \\
+        \midrule
+        1 & Étude bibliographique et spécifications & Analyse des références (Delaunay, Voronoï, VF, Krylov), définition du cahier des charges et rédaction du rapport bibliographique. & S7 (Oct.--Déc.) & Réalisé \\
+        \addlinespace
+        2 & Générateur de maillage Delaunay--Voronoï & Implémentation de Bowyer--Watson 2D, extraction du dual de Voronoï, découpe sur géométrie arbitraire et calcul des grandeurs ($|K|$, $|\epsilon|$, $d_\epsilon$). & S7--S8 (Déc.--Jan.) & En cours \\
+        \addlinespace
+        3 & Solveur volumes finis et algèbre linéaire & Assemblage de la matrice creuse (format CSR), gestion des CL (Dirichlet, Neumann, Robin), implémentation des solveurs CG et GMRES. & S8 (Jan.--Fév.) & Prévu \\
+        \addlinespace
+        4 & Vérification numérique du code & Tests sur cas analytiques et solutions manufacturées : contrôle de conservativité, stabilité implicite et mesure de l'ordre de convergence $\mathcal{O}(h+k)$. & S8 (Fév.--Mars) & Prévu \\
+        \addlinespace
+        5 & Campagne expérimentale et validation & Acquisition de champs thermiques sur plaque chauffée par caméra infrarouge, identification des paramètres (pertes, puissance), comparaison numérique/expérimental. & S8 (Mars--Avr.) & Prévu \\
+        \addlinespace
+        6 & Synthèse et restitution finale & Analyse critique des écarts, ajustement éventuel du modèle (terme de pertes $b$), rédaction du rapport final et préparation de la soutenance. & S8 (Avr.--Mai) & Prévu \\
+        \bottomrule
+    \end{tabular}
+    \caption{Plan de travail prévisionnel du projet pour les semestres 7 et 8.}
+    \label{tab:plan_travail}
+\end{table}
+
+Une attention particulière sera portée à la modularité des interfaces entre la phase~2 (sortie structurée des connectivités, aires et longueurs d'arêtes du maillage de Voronoï) et la phase~3 (assemblage et résolution du système linéaire). Cette séparation permettra notamment de tester indépendamment le solveur thermique sur des maillages simples (carrés ou cartésiens vus comme cas particuliers de Voronoï) dès le début du semestre 8, avant d'aborder des géométries complexes découpées. Enfin, la phase~5 pourra conduire à une boucle de rétroaction sur le modèle physique (prise en compte fine des échanges convectifs avec l'air ambiant) afin d'assurer la cohérence entre simulation et mesures réelles.
+
+% ==============================================================================
+\section{Conclusion}
+% ==============================================================================
+
+Cette étude bibliographique a permis d'établir l'ensemble des fondements théoriques et algorithmiques nécessaires à la réalisation de notre code de calcul thermique bidimensionnel sur maillage de Voronoï. Elle met en évidence la cohérence profonde qui relie les différentes briques du projet : la construction incrémentale d'une triangulation de Delaunay par l'algorithme de Bowyer--Watson \cite{bowyer1981, watson1981}, structurée selon l'architecture modulaire moderne de Marot \cite{marot2020}, engendre par dualité un maillage polygonal de Voronoï qui vérifie naturellement la condition géométrique d'orthogonalité exigée par le schéma volumes finis de Herbin \cite{herbin1996}.
+
+La spécialisation de ce schéma à la conduction thermique pure en temps implicite garantit à la fois la conservativité locale de l'énergie, une stabilité inconditionnelle vis-à-vis du pas de temps et une convergence démontrée d'ordre 1 en espace et en temps, tandis que la résolution des systèmes linéaires creux par des méthodes de Krylov \cite{saad2003} assurera l'efficacité numérique de l'ensemble. Forts de ce cadre rigoureux et du plan de travail structuré établi pour le semestre 8, nous disposons désormais de tous les éléments pour mener à bien le développement du code, sa vérification mathématique et sa validation expérimentale par thermographie infrarouge.
+
+% ==============================================================================
+\begin{thebibliography}{9}
+
+\bibitem{bowyer1981}
+A. Bowyer,
+\emph{Computing Dirichlet tessellations},
+The Computer Journal, vol.~24, n\textsuperscript{o}~2, pp.~162--166, 1981.
+
+\bibitem{watson1981}
+D. F. Watson,
+\emph{Computing the $n$-dimensional Delaunay tessellation with application to Voronoi polytopes},
+The Computer Journal, vol.~24, n\textsuperscript{o}~2, pp.~167--172, 1981.
+
+\bibitem{herbin1996}
+R. Herbin,
+\emph{Finite volume methods for diffusion convection equations on general meshes},
+Université de Provence, Marseille, France, 1996.
+
+\bibitem{marot2020}
+C. Marot,
+\emph{Parallel Tetrahedral Mesh Generation},
+Thèse de doctorat en sciences de l'ingénieur, Université catholique de Louvain (UCLouvain), Institute of Mechanics, Materials and Civil Engineering, 2 octobre 2020. Disponible sur : \url{http://hdl.handle.net/2078.1/240626}.
+
+\bibitem{shewchuk1997}
+J. R. Shewchuk,
+\emph{Adaptive precision floating-point arithmetic and fast robust geometric predicates},
+Discrete \& Computational Geometry, vol.~18, n\textsuperscript{o}~3, pp.~305--363, 1997.
+
+\bibitem{amenta2003}
+N. Amenta, S. Choi et G. Rote,
+\emph{Incremental constructions con BRIO},
+Proceedings of the 19th ACM Symposium on Computational Geometry (SoCG), pp.~211--219, 2003.
+
+\bibitem{saad2003}
+Y. Saad,
+\emph{Iterative Methods for Sparse Linear Systems},
+2\textsuperscript{e} édition, Society for Industrial and Applied Mathematics (SIAM), Philadelphie, 2003.
+
+\end{thebibliography}
+
+\end{document}
