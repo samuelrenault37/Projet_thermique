@@ -29,7 +29,33 @@ module donnees_mod
     type(vertices_t) :: vertices
     end type mesh_t
 
+    type  cavityBoundaryEdge_t
+    integer(pr),dimension(4) :: triangle_vertices
+    integer(pr) :: adjacent_tirangle_ID
+    end type  cavityBoundaryEdge_t
+
+    type to_create_t
+    type(cavityBoundaryEdge_t),dimension(:),allocatable :: boundary_edges
+    integer :: num  ! number of boundary edges
+    integer :: allocated_num    ! capacity [in cavityBoundaryEdge_t]
+    end type to_create_t
+
+    type to_delete_t
+    integer(pr),dimension(:),allocatable :: old_triangle_ID
+    integer :: num  ! number of deleted triangles
+    integer :: allocated_num    ! capacity
+    end type to_delete_t
+
+    type cavity_t
+    integer(pr),dimension(1024)::adjacency_map  ! sais pas encore à quoi ça sert
+    type(to_create_t) :: new_triangles
+    type(to_delete_t) :: deleted_vertices
+    end type cavity_t
+
     type(mesh_t) :: mesh
+    type(cavity_t) :: cavity
+    
+
     
     contains
     
