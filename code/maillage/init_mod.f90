@@ -178,7 +178,7 @@ module init_mod
         
     end subroutine firsts_triangles
     
-    subroutine init_delete_t(ID_new_t)
+    subroutine init_cavity(ID_new_t)
         integer :: ID_new_t
         
         cavity%deleted_vertices%num=1
@@ -188,7 +188,7 @@ module init_mod
 
         cavity%deleted_vertices%old_triangle_ID(1) = ID_new_t
 
-    end subroutine init_delete_t
+    end subroutine init_cavity
 
     subroutine clear_mesh()
         deallocate(mesh%triangles%vertex_ID, mesh%triangles%neighbor_ID, mesh%triangles%sub_determinant, mesh%vertices%vertex, cavity%deleted_vertices%old_triangle_ID)
