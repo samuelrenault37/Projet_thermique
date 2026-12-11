@@ -6,6 +6,7 @@ program main
     use walk_mod
     
     implicit none
+    integer ::ID_new_t
     
     call init_mesh()
     
