@@ -8,11 +8,17 @@ program main
     use delaunay_ball_mod
     
     implicit none
-    integer ::ID_new_t
+    integer ::ID_new_t, ID_new_p
     
     call init_mesh()
     
     call firsts_triangles()
+
+    ID_new_p = 7
+    ! on part du premier et seul triangle normal (d'indice 1 par construction) pour faire la marche
+    ID_new_t = walk(1, 0, ID_new_p)
+
+    call init_and_fill_cavity(ID_new_t, ID_new_p)
     
     ! print *, "élements du 1er triangle (normal)"
     ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(1,:)
@@ -57,10 +63,26 @@ program main
     ! print *, is_in_circle(2, 4)
     ! print *, is_in_circle(2, 7)
 
-    call init_cavity(ID_new_t)
+    print *, cavity%deleted%old_triangle_ID
+    print *, cavity%deleted%num
+    print *, cavity%deleted%allocated_num
 
-
-    
+    print *, ""
+    print *, cavity%new_triangles%boundary_edges(1)%triangle_vertices
+    print *, cavity%new_triangles%boundary_edges(1)%adjacent_triangle_ID
+    print *, ""
+    print *, cavity%new_triangles%boundary_edges(2)%triangle_vertices
+    print *, cavity%new_triangles%boundary_edges(2)%adjacent_triangle_ID
+    print *, ""
+    print *, cavity%new_triangles%boundary_edges(3)%triangle_vertices
+    print *, cavity%new_triangles%boundary_edges(3)%adjacent_triangle_ID
+    print *, ""
+    print *, cavity%new_triangles%boundary_edges(4)%triangle_vertices
+    print *, cavity%new_triangles%boundary_edges(4)%adjacent_triangle_ID
+    print *, ""
+    print *, cavity%new_triangles%num
+    print *, cavity%new_triangles%allocated_num
+  
     call clear_mesh()
     
 end program main

@@ -7,34 +7,130 @@ module cavity_mod
     implicit none
     
     contains
-
-    recursive function cavity_function(current_ID_t, ID_new_p) result(ID_t_to_delete)
-        integer, intent(in)  :: current_ID_t, ID_new_p
-        integer              :: ID_t_to_delete, neighbor_1, neighbor_2, neighbor_3
+    
+    subroutine insert_new_t_in_cavity(adjacent_triangle_ID, edge_ID, ID_new_p)
+        integer, intent(in) :: adjacent_triangle_ID, edge_ID, ID_new_p
+        integer :: num, allocated_num
+        type(cavityBoundaryEdge_t), dimension(:), allocatable :: tmp
         
-        neighbor_1 = mesh%triangles%neighbor_ID(current_ID_t, 0)/3
-        neighbor_2 = mesh%triangles%neighbor_ID(current_ID_t, 1)/3
-        neighbor_3 = mesh%triangles%neighbor_ID(current_ID_t, 2)/3
+        allocated_num = cavity%new_triangles%allocated_num
+        num = cavity%new_triangles%num
         
-        if (is_in_circle(neighbor_1,ID_new_p)) then
-            cavity%deleted_vertices%num = cavity%deleted_vertices%num + 1
-            cavity%deleted_vertices%old_triangle_ID(cavity%deleted_vertices%num) = neighbor_1
-            ID_t_to_delete = cavity_function(neighbor_1, ID_new_p)
-        end if 
-            
-        if (is_in_circle(neighbor_2,ID_new_p)) then
-            cavity%deleted_vertices%num = cavity%deleted_vertices%num + 1
-            cavity%deleted_vertices%old_triangle_ID(cavity%deleted_vertices%num) = neighbor_2
-            ID_t_to_delete = cavity_function(neighbor_2, ID_new_p)
+        if (num == allocated_num) then
+            if (allocated_num == 0)then
+                allocate(cavity%new_triangles%boundary_edges(1))
+                cavity%new_triangles%allocated_num = 1
+            else
+                allocate(tmp(2 * allocated_num))
+                tmp(1:allocated_num) = cavity%new_triangles%boundary_edges  ! copie de l'ancien contenu
+                call move_alloc(from=tmp, to=cavity%new_triangles%boundary_edges)   ! boundary_edges prend l'allocation de tmp, tmp est désalloué
+                cavity%new_triangles%allocated_num = 2 * allocated_num
+            end if
         end if
-
-        if (is_in_circle(neighbor_3,ID_new_p)) then
-            cavity%deleted_vertices%num = cavity%deleted_vertices%num + 1
-            cavity%deleted_vertices%old_triangle_ID(cavity%deleted_vertices%num) = neighbor_3
-            ID_t_to_delete = cavity_function(neighbor_2, ID_new_p)
+        
+        cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(0) = ID_new_p
+        cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(1) = mesh%triangles%vertex_ID(adjacent_triangle_ID, modulo(edge_ID-1,3))
+        cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(2) = mesh%triangles%vertex_ID(adjacent_triangle_ID, modulo(edge_ID-2,3))
+        
+        cavity%new_triangles%boundary_edges(num+1)%adjacent_triangle_ID = adjacent_triangle_ID
+        
+        cavity%new_triangles%num = num + 1
+        
+    end subroutine insert_new_t_in_cavity
+    
+    
+    subroutine insert_deleted_t_in_cavity(ID_t)
+        integer, intent(in) :: ID_t
+        integer :: num, allocated_num
+        integer, dimension(:), allocatable :: tmp
+        
+        allocated_num = cavity%deleted%allocated_num
+        num = cavity%deleted%num
+        
+        if (num == allocated_num) then
+            if (allocated_num == 0)then
+                allocate(cavity%deleted%old_triangle_ID(1))
+                cavity%deleted%allocated_num = 1
+            else
+                allocate(tmp(2 * allocated_num))
+                tmp(1:allocated_num) = cavity%deleted%old_triangle_ID  ! copie de l'ancien contenu
+                call move_alloc(from=tmp, to=cavity%deleted%old_triangle_ID)   ! boundary_edges prend l'allocation de tmp, tmp est désalloué
+                cavity%deleted%allocated_num = 2 * allocated_num
+            end if
+        end if
+        
+        cavity%deleted%old_triangle_ID(num+1) = ID_t
+        cavity%deleted%num = num + 1
+        
+    end subroutine insert_deleted_t_in_cavity
+    
+    ! on fait l'hypothèse qu'il n'éxiste pas de cavité de trois triangles qui sont voisin entre eux
+    recursive subroutine fill_cavity(current_ID_t, ID_new_p, from_edge)
+    integer, intent(in)  :: current_ID_t, ID_new_p, from_edge
+    integer              :: neighbor_1, neighbor_2, neighbor_0
+    
+    if (from_edge == -1) then
+        neighbor_0 = mesh%triangles%neighbor_ID(current_ID_t, 0)
+        neighbor_1 = mesh%triangles%neighbor_ID(current_ID_t, 1)
+        neighbor_2 = mesh%triangles%neighbor_ID(current_ID_t, 2)
+        
+        if (is_in_circle(neighbor_0/3,ID_new_p)) then
+            call insert_deleted_t_in_cavity(neighbor_0/3)
+            call fill_cavity(neighbor_0/3, ID_new_p, modulo(neighbor_0,3))
+        else
+            call insert_new_t_in_cavity(neighbor_0/3, modulo(neighbor_0,3), ID_new_p)
+        end if
+        
+        if (is_in_circle(neighbor_1/3,ID_new_p)) then
+            call insert_deleted_t_in_cavity(neighbor_1/3)
+            call fill_cavity(neighbor_1/3, ID_new_p, modulo(neighbor_1,3))
+        else
+            call insert_new_t_in_cavity(neighbor_1/3, modulo(neighbor_1,3), ID_new_p)
         end if 
         
-    end function cavity_function
+        if (is_in_circle(neighbor_2/3,ID_new_p)) then
+            call insert_deleted_t_in_cavity(neighbor_2/3)
+            call fill_cavity(neighbor_2/3, ID_new_p, modulo(neighbor_2,3))
+        else
+            call insert_new_t_in_cavity(neighbor_2/3, modulo(neighbor_2,3), ID_new_p)
+        end if
+        
+    else
+        
+        neighbor_1 = mesh%triangles%neighbor_ID(current_ID_t, modulo(from_edge+1, 3))
+        neighbor_2 = mesh%triangles%neighbor_ID(current_ID_t, modulo(from_edge+2, 3))
+        
+        if (is_in_circle(neighbor_1/3,ID_new_p)) then
+            call insert_deleted_t_in_cavity(neighbor_1/3)
+            call fill_cavity(neighbor_1/3, ID_new_p, modulo(neighbor_1,3))
+        else
+            call insert_new_t_in_cavity(neighbor_1/3, modulo(neighbor_1,3), ID_new_p)
+        end if 
+        
+        if (is_in_circle(neighbor_2/3,ID_new_p)) then
+            call insert_deleted_t_in_cavity(neighbor_2/3)
+            call fill_cavity(neighbor_2/3, ID_new_p, modulo(neighbor_2,3))
+        else
+            call insert_new_t_in_cavity(neighbor_2/3, modulo(neighbor_2,3), ID_new_p)
+        end if
+    end if
+    
+end subroutine fill_cavity
 
+
+subroutine init_and_fill_cavity(ID_t, ID_new_p)
+    integer, intent(in) :: ID_t, ID_new_p
+    
+    cavity%deleted%num = 0
+    cavity%deleted%allocated_num = 0
+    
+    cavity%new_triangles%num = 0
+    cavity%new_triangles%allocated_num = 0
+    
+    call insert_deleted_t_in_cavity(ID_t)
+    
+    call fill_cavity(ID_t, ID_new_p, -1)
+    
+end subroutine init_and_fill_cavity
 
 end module cavity_mod
