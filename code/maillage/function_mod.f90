@@ -119,5 +119,36 @@ module function_mod
         end if
     end function is_in_circle
 
+    function center_triangle(ID_t) result(res)
+        integer, intent(in)    ::ID_t
+        integer                ::ID_p0, ID_p1, ID_p2
+        real(pr)               ::A, B, C, A_x, A_y, B_x, B_y, C_x, C_y, D
+        type(point_2D_t)       ::res, p0, p1, p2
+
+        ID_p0 = mesh%triangles%vertex_ID(ID_t, 0)
+        ID_p1 = mesh%triangles%vertex_ID(ID_t, 1)
+        ID_p2 = mesh%triangles%vertex_ID(ID_t, 2)
+
+        p0 = mesh%vertices%vertex(ID_p0)
+        p1 = mesh%vertices%vertex(ID_p1)
+        p2 = mesh%vertices%vertex(ID_p2)
+
+        A = p0%coord(1)**2+p0%coord(2)**2
+        B = p1%coord(1)**2+p1%coord(2)**2
+        C = p2%coord(1)**2+p2%coord(2)**2        
+        A_x = p0%coord(1)-p2%coord(1)
+        B_x = p1%coord(1)-p0%coord(1)
+        C_x = p2%coord(1)-p1%coord(1)
+        A_y = p0%coord(2)-p1%coord(2)
+        B_y = p1%coord(2)-p2%coord(2)
+        C_y = p2%coord(2)-p0%coord(2)
+        D = 2 * (p0%coord(1) * B_y + p1%coord(1) * C_y + p2%coord(1) * A_y)
+
+        res%coord(1) = (A * B_y + B * C_y + C * A_y)/D
+        res%coord(2) = (A * C_x + B * A_x + C * B_x)/D
+
+
+    end function center_triangle
+
     
 end module function_mod
