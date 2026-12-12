@@ -4,6 +4,8 @@ program main
     use precision_mod
     use donnees_mod
     use walk_mod
+    use cavity_mod
+    use delaunay_ball_mod
     
     implicit none
     integer ::ID_new_t
@@ -54,6 +56,8 @@ program main
     ! print *, is_in_circle(2, 5)
     ! print *, is_in_circle(2, 4)
     ! print *, is_in_circle(2, 7)
+
+    call init_cavity(ID_new_t)
 
 
     
