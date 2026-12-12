@@ -4,7 +4,7 @@ EXE = exec
 
 all : $(EXE)
 
-$(EXE) : main.o donnees_mod.o precision_mod.o function_mod.o init_mod.o walk_mod.o cavity_mod.o
+$(EXE) : main.o donnees_mod.o precision_mod.o function_mod.o init_mod.o walk_mod.o cavity_mod.o delaunay_ball_mod.o
 	$(F90) $(FFLAGS) -o $(EXE) $^
 
 precision_mod.o : precision_mod.f90
@@ -25,7 +25,10 @@ walk_mod.o : walk_mod.f90 donnees_mod.o precision_mod.o function_mod.o
 cavity_mod.o : cavity_mod.f90 donnees_mod.o precision_mod.o function_mod.o
 	$(F90) $(FFLAGS) -c $<
 
-main.o : main.f90 donnees_mod.o precision_mod.o init_mod.o walk_mod.o
+delaunay_ball_mod.o : delaunay_ball_mod.f90 donnees_mod.o precision_mod.o function_mod.o
+	$(F90) $(FFLAGS) -c $<
+
+main.o : main.f90 donnees_mod.o precision_mod.o init_mod.o walk_mod.o cavity_mod.o delaunay_ball_mod.o
 	$(F90) $(FFLAGS) -c $<
 
 clean : 
