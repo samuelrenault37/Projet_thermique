@@ -30,13 +30,8 @@ module donnees_mod
     end type mesh_t
 
     type  cavityBoundaryEdge_t
-<<<<<<< HEAD
     integer, dimension(0:2) :: triangle_vertices
     integer :: adjacent_triangle_ID
-=======
-    integer(pr),dimension(0:3) :: triangle_vertices    ! nouveau triangle :ID_nouveau triangle; sommet1 ; sommet2 ; p_k+1
-    integer(pr) :: adjacent_tirangle_ID
->>>>>>> 5d83477e2327d1ecdf049e3f27d4644f1cf7697a
     end type  cavityBoundaryEdge_t
 
     type to_create_t
