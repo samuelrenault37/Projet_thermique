@@ -184,7 +184,11 @@ module init_mod
         cavity%deleted_vertices%num=1
         cavity%deleted_vertices%allocated_num = 20
 
+        cavity%new_triangles%num=0
+        cavity%new_triangles%allocated_num=30
+
         allocate(cavity%deleted_vertices%old_triangle_ID(20))
+        allocate(cavity%new_triangles%boundary_edges(30))
 
         cavity%deleted_vertices%old_triangle_ID(1) = ID_new_t
 
