@@ -10,7 +10,7 @@ module cavity_mod
     
     subroutine insert_new_t_in_cavity(adjacent_triangle_ID, edge_ID, ID_new_p)
         integer, intent(in) :: adjacent_triangle_ID, edge_ID, ID_new_p
-        integer :: num, allocated_num
+        integer :: num, allocated_num, ID_p1, ID_p2
         type(cavityBoundaryEdge_t), dimension(:), allocatable :: tmp
         
         allocated_num = cavity%new_triangles%allocated_num
@@ -28,10 +28,19 @@ module cavity_mod
             end if
         end if
         
-        cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(0) = ID_new_p
-        cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(1) = mesh%triangles%vertex_ID(adjacent_triangle_ID, modulo(edge_ID-1,3))
-        cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(2) = mesh%triangles%vertex_ID(adjacent_triangle_ID, modulo(edge_ID-2,3))
+        ID_p1 = mesh%triangles%vertex_ID(adjacent_triangle_ID, modulo(edge_ID-1,3))
+        ID_p2 = mesh%triangles%vertex_ID(adjacent_triangle_ID, modulo(edge_ID-2,3))
         
+        if (ID_p1 == 0) then
+            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(0) = ID_p2
+            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(1) = ID_new_p
+            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(2) = ID_p1
+        else
+            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(0) = ID_new_p
+            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(1) = ID_p1
+            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(2) = ID_p2
+        end if
+
         cavity%new_triangles%boundary_edges(num+1)%adjacent_triangle_ID = adjacent_triangle_ID
         
         cavity%new_triangles%num = num + 1
