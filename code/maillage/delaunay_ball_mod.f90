@@ -6,7 +6,7 @@ module delaunay_ball_mod
 
     contains
 
-    subroutine new_tri(ID_current_p)
+    subroutine recup_ID(ID_current_p)
         integer,intent(in)::ID_current_p
         integer ::current_ID_t, ID_p0, ID_p1, neighbor_1, neighbor_2, neighbor_3, arrete_1, arrete_2, arrete_3, i, j
 
@@ -28,11 +28,12 @@ module delaunay_ball_mod
                 arrete_1 = mesh%triangles%neighbor_ID(current_ID_t, 0)
                 ID_p0 = mesh%triangles%vertex_ID(neighbor_1,1)
                 ID_p1 = mesh%triangles%vertex_ID(neighbor_1,2)
-                ! PB de ecrasé en i
+                
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(1) = ID_p0
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(2) = ID_p1
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(3) = ID_current_p
                 cavity%new_triangles%boundary_edges(j)%adjacent_tirangle_ID = neighbor_1
+                cavity%new_triangles%num = cavity%new_triangles%num + 1
 
             end if
             
@@ -49,11 +50,12 @@ module delaunay_ball_mod
                 arrete_2 = mesh%triangles%neighbor_ID(current_ID_t, 1)
                 ID_p0 = mesh%triangles%vertex_ID(neighbor_1,0)
                 ID_p1 = mesh%triangles%vertex_ID(neighbor_1,2)
-                ! PB de ecrasé en i
+                
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(1) = ID_p0
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(2) = ID_p1
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(3) = ID_current_p
                 cavity%new_triangles%boundary_edges(j)%adjacent_tirangle_ID = neighbor_2
+                cavity%new_triangles%num = cavity%new_triangles%num + 1
 
             end if
 
@@ -68,14 +70,53 @@ module delaunay_ball_mod
                 arrete_3 = mesh%triangles%neighbor_ID(current_ID_t, 1)
                 ID_p0 = mesh%triangles%vertex_ID(neighbor_1,0)
                 ID_p1 = mesh%triangles%vertex_ID(neighbor_1,1)
-                ! PB de ecrasé en i
+                
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(1) = ID_p0
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(2) = ID_p1
                 cavity%new_triangles%boundary_edges(j)%triangle_vertices(3) = ID_current_p
                 cavity%new_triangles%boundary_edges(j)%adjacent_tirangle_ID = neighbor_3
+                cavity%new_triangles%num = cavity%new_triangles%num + 1
 
             end if
 
+        end do 
+
+    end subroutine recup_ID
+
+    subroutine new_tri()
+        integer          :: i, ID_p1, ID_p2, ID_p3, ID_t1
+        type(point_2D_t) :: p1, p2, p3
+        real(pr), dimension(2) :: u, v
+
+        do i = 1, cavity%new_triangles%num
+            ID_p1 = cavity%new_triangles%boundary_edges(i)%triangle_vertices(1)
+            ID_p2 = cavity%new_triangles%boundary_edges(i)%triangle_vertices(2)
+            ID_p3 = cavity%new_triangles%boundary_edges(i)%triangle_vertices(3)
+
+            p1 = mesh%vertices%vertex(ID_p1)
+            p2 = mesh%vertices%vertex(ID_p2)
+            p3 = mesh%vertices%vertex(ID_p3)
+
+            u = p2%coord - p1%coord
+            v = p3%coord - p1%coord
+
+            ID_t1 = cavity%deleted_vertices%old_triangle_ID(i)
+
+            if (det_2V(u,v) > 0) then 
+
+                !sens u & les points sont triés dans le sens trigo
+                mesh%triangles%vertex_ID(ID_t1, 0) = ID_p1
+                mesh%triangles%vertex_ID(ID_t1, 1) = ID_p2
+                mesh%triangles%vertex_ID(ID_t1, 2) = ID_p3
+
+            else 
+
+                !sens v & les points sont triés dans le sens trigo
+                mesh%triangles%vertex_ID(3*ID_t1, 0) = ID_p1
+                mesh%triangles%vertex_ID(3*ID_t1, 1) = ID_p3
+                mesh%triangles%vertex_ID(3*ID_t1, 2) = ID_p2
+            end if 
+            
         end do 
 
     end subroutine new_tri
