@@ -35,13 +35,15 @@ module cavity_mod
             cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(0) = ID_p2
             cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(1) = ID_new_p
             cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(2) = ID_p1
+
+            cavity%new_triangles%boundary_edges(num+1)%adjacent_triangle_ID = adjacent_triangle_ID*3 + 1
         else
             cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(0) = ID_new_p
             cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(1) = ID_p1
             cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(2) = ID_p2
-        end if
 
-        cavity%new_triangles%boundary_edges(num+1)%adjacent_triangle_ID = adjacent_triangle_ID
+            cavity%new_triangles%boundary_edges(num+1)%adjacent_triangle_ID = adjacent_triangle_ID*3 + 0
+        end if
         
         cavity%new_triangles%num = num + 1
         
