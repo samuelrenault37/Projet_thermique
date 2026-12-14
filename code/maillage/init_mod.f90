@@ -34,15 +34,17 @@ module init_mod
         
         open(1,file="../data/generated_points.dat")
         read (1,*) nb_vertices
-        mesh%vertices%num = nb_vertices
+        mesh%vertices%num = nb_vertices+1
         
-        allocate(mesh%vertices%vertex(nb_vertices))
-        mesh%vertices%allocated_num = nb_vertices
+        allocate(mesh%vertices%vertex(0:nb_vertices))
+        mesh%vertices%allocated_num = nb_vertices+1
         
         do i = 1, nb_vertices
             read (1,*) ID, mesh%vertices%vertex(ID)%coord(1), mesh%vertices%vertex(ID)%coord(2)
             mesh%vertices%vertex(ID)%padding = 0 ! dans le doute on initialise à zéro
         end do
+        !seulement padding est utile pour le point d'indice zero à l'infini
+        mesh%vertices%vertex(0)%padding = 0
         
         close(1)
     end subroutine init_vertices
@@ -131,9 +133,9 @@ module init_mod
             
         else
             ! sens v
-            mesh%triangles%vertex_ID(3*ID_t1, 0) = ID_p1
-            mesh%triangles%vertex_ID(3*ID_t1, 1) = ID_p3
-            mesh%triangles%vertex_ID(3*ID_t1, 2) = ID_p2
+            mesh%triangles%vertex_ID(ID_t1, 0) = ID_p1
+            mesh%triangles%vertex_ID(ID_t1, 1) = ID_p3
+            mesh%triangles%vertex_ID(ID_t1, 2) = ID_p2
             
             ! creation des trois premiers ghost_triangles (à contre sens)
             mesh%triangles%vertex_ID(ID_t2, 0) = ID_p1

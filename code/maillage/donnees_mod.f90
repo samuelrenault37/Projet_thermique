@@ -3,7 +3,7 @@ module donnees_mod
     use precision_mod
     
     implicit none
-    integer ::nb_vertices
+    integer :: nb_vertices
     
     type point_2D_t
     real(pr), dimension(2) :: coord
@@ -29,9 +29,13 @@ module donnees_mod
     type(vertices_t) :: vertices
     end type mesh_t
 
+
+
+    
     type  cavityBoundaryEdge_t
     integer, dimension(0:2) :: triangle_vertices
     integer :: adjacent_triangle_ID
+    logical :: is_swip
     end type  cavityBoundaryEdge_t
 
     type to_create_t
@@ -47,13 +51,15 @@ module donnees_mod
     end type to_delete_t
 
     type cavity_t
-    integer(pr),dimension(32,32)::adjacency_map  ! sais pas encore à quoi ça sert
+    integer, dimension(:), allocatable ::adjacency_map  ! sais pas encore à quoi ça sert
     type(to_create_t) :: new_triangles
     type(to_delete_t) :: deleted
     end type cavity_t
 
     type(mesh_t) :: mesh
     type(cavity_t) :: cavity
+
+    integer :: count_boundary_vertices
     
 
     
