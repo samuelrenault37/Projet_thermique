@@ -58,8 +58,6 @@ module donnees_mod
 
     type(mesh_t) :: mesh
     type(cavity_t) :: cavity
-
-    integer :: count_boundary_vertices
     
 
     

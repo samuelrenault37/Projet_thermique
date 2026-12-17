@@ -18,7 +18,7 @@ program main
     ! on part du premier et seul triangle normal (d'indice 1 par construction) pour faire la marche
     ID_new_t = walk(1, 0, ID_new_p)
     
-    call init_and_fill_cavity(ID_new_t, ID_new_p)
+    call reset_and_fill_cavity(ID_new_t, ID_new_p)
 
     call union_delaunay_ball()
     

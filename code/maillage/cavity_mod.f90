@@ -142,21 +142,21 @@ module cavity_mod
 end subroutine fill_cavity
 
 
-subroutine init_and_fill_cavity(ID_t, ID_new_p)
+subroutine reset_and_fill_cavity(ID_t, ID_new_p)
     integer, intent(in) :: ID_t, ID_new_p
     
     cavity%deleted%num = 0
     cavity%deleted%allocated_num = 0
     
     cavity%new_triangles%num = 0
-    cavity%new_triangles%allocated_num = 0
+    cavity%new_triangles%allocated_num = 0 ! attention ça fait pleins d'opérations inutiles
 
-    count_boundary_vertices = 0
+    count_boundary_vertices = 0 ! sert à rien
     
     call insert_deleted_t_in_cavity(ID_t)
     
     call fill_cavity(ID_t, ID_new_p, -1)
     
-end subroutine init_and_fill_cavity
+end subroutine reset_and_fill_cavity
 
 end module cavity_mod
