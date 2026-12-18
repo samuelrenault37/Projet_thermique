@@ -8,53 +8,68 @@ program main
     use delaunay_ball_mod
     
     implicit none
-    integer ::ID_new_t, ID_new_p
+    integer ::ID_t_starting_cavity, ID_t_starting_walk, ID_new_p
     
+    cavity%new_triangles%allocated_num = 0
+    cavity%deleted%allocated_num = 0
+
     call init_mesh()
     
     call firsts_triangles()
     
-    ID_new_p = 7
     ! on part du premier et seul triangle normal (d'indice 1 par construction) pour faire la marche
-    ID_new_t = walk(1, 0, ID_new_p)
-    
-    call reset_and_fill_cavity(ID_new_t, ID_new_p)
+    ID_t_starting_walk = 1
 
-    call union_delaunay_ball()
+    do ID_new_p = 4,nb_vertices
+        ID_t_starting_cavity = walk(ID_t_starting_walk, 0, ID_new_p)
+        
+        call reset_and_fill_cavity(ID_t_starting_cavity, ID_new_p)
+        
+        ID_t_starting_walk = union_delaunay_ball()
+
+    end do
+    
+    
+    ! test du tout
     
     print *, "élements du 1er triangle (normal)"
-    print *, "ID des sommets : ", mesh%triangles%vertex_ID(1,:)
-    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(1,:)
-    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(1,:)
+    print *, "ID des sommets : ", mesh%triangles%vertex_ID(250,:)
+    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(250,:)
+    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(250,:)
     print *, ""
-    print *, "élements du 2eme triangle (1er ghost_triangle)"
-    print *, "ID des sommets : ", mesh%triangles%vertex_ID(2,:)
-    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(2,:)
-    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(2,:)
-    print *, ""
-    print *, "élements du 3eme triangle (2eme ghost_triangle)"
-    print *, "ID des sommets : ", mesh%triangles%vertex_ID(3,:)
-    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(3,:)
-    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(3,:)
-    print *, ""
-    print *, "élements du 4eme triangle (3eme ghost_triangle)"
-    print *, "ID des sommets : ", mesh%triangles%vertex_ID(4,:)
-    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(4,:)
-    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(4,:)
-    print *, ""
-    print *, "élements du 5eme triangle (3eme ghost_triangle)"
-    print *, "ID des sommets : ", mesh%triangles%vertex_ID(5,:)
-    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(5,:)
-    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(5,:)
-    print *, ""
-    print *, "élements du 6eme triangle (3eme ghost_triangle)"
-    print *, "ID des sommets : ", mesh%triangles%vertex_ID(6,:)
-    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(6,:)
-    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(6,:)
+    ! print *, "élements du 2eme triangle (1er ghost_triangle)"
+    ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(2,:)
+    ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(2,:)
+    ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(2,:)
+    ! print *, ""
+    ! print *, "élements du 3eme triangle (2eme ghost_triangle)"
+    ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(3,:)
+    ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(3,:)
+    ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(3,:)
+    ! print *, ""
+    ! print *, "élements du 4eme triangle (3eme ghost_triangle)"
+    ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(4,:)
+    ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(4,:)
+    ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(4,:)
+    ! print *, ""
+    ! print *, "élements du 5eme triangle (3eme ghost_triangle)"
+    ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(5,:)
+    ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(5,:)
+    ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(5,:)
+    ! print *, ""
+    ! print *, "élements du 6eme triangle (3eme ghost_triangle)"
+    ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(6,:)
+    ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(6,:)
+    ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(6,:)
     
     ! print *, "nombres de points: ", mesh%vertices%num
     ! print *, "nombre de triangles (actuellement dans le maillage): ", mesh%triangles%num
-    ! print *, "infos des 4 premiers sommets (coord et padding)", mesh%vertices%vertex(1:4)
+    ! print *, "infos des 4 premiers sommets (coord et index_cavity)", mesh%vertices%vertex(1:4)
+    
+    
+    
+    
+    ! test walk
     
     ! print *, walk(1, 0, 4)
     ! print *, walk(1, 1, 4)
@@ -66,6 +81,11 @@ program main
     ! print *, walk(1, 1, 6)
     ! print *, walk(1, 2, 6)
     
+    
+    
+    
+    ! test is_in_circle
+    
     ! print *, is_in_circle(1, 6)
     ! print *, is_in_circle(1, 7)
     ! print *, is_in_circle(1, 5)
@@ -75,30 +95,33 @@ program main
     ! print *, is_in_circle(2, 4)
     ! print *, is_in_circle(2, 7)
     
-    print *, cavity%deleted%old_triangle_ID
-    print *, cavity%deleted%num
-    print *, cavity%deleted%allocated_num
     
-    print *, ""
-    print *, cavity%new_triangles%boundary_edges(1)%triangle_vertices
-    print *, cavity%new_triangles%boundary_edges(1)%adjacent_triangle_ID
-    print *, ""
-    print *, cavity%new_triangles%boundary_edges(2)%triangle_vertices
-    print *, cavity%new_triangles%boundary_edges(2)%adjacent_triangle_ID
-    print *, ""
-    print *, cavity%new_triangles%boundary_edges(3)%triangle_vertices
-    print *, cavity%new_triangles%boundary_edges(3)%adjacent_triangle_ID
-    print *, ""
-    print *, cavity%new_triangles%boundary_edges(4)%triangle_vertices
-    print *, cavity%new_triangles%boundary_edges(4)%adjacent_triangle_ID
-    print *, ""
-    print *, cavity%new_triangles%num
-    print *, cavity%new_triangles%allocated_num
     
-    print *, ""
-    print *, cavity%adjacency_map
-
-    ! print *, mesh%vertices%vertex(2)%padding
+    
+    ! test cavity
+    
+    ! print *, cavity%deleted%old_triangle_ID
+    ! print *, cavity%deleted%num
+    ! print *, cavity%deleted%allocated_num
+    
+    ! print *, ""
+    ! print *, cavity%new_triangles%boundary_edges(1)%triangle_vertices
+    ! print *, cavity%new_triangles%boundary_edges(1)%adjacent_triangle_ID
+    ! print *, ""
+    ! print *, cavity%new_triangles%boundary_edges(2)%triangle_vertices
+    ! print *, cavity%new_triangles%boundary_edges(2)%adjacent_triangle_ID
+    ! print *, ""
+    ! print *, cavity%new_triangles%boundary_edges(3)%triangle_vertices
+    ! print *, cavity%new_triangles%boundary_edges(3)%adjacent_triangle_ID
+    ! print *, ""
+    ! print *, cavity%new_triangles%boundary_edges(4)%triangle_vertices
+    ! print *, cavity%new_triangles%boundary_edges(4)%adjacent_triangle_ID
+    ! print *, ""
+    ! print *, cavity%new_triangles%num
+    ! print *, cavity%new_triangles%allocated_num
+    
+    ! print *, ""
+    ! print *, cavity%adjacency_map
     
     call clear_mesh()
     

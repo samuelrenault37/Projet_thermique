@@ -20,11 +20,12 @@ module delaunay_ball_mod
         
     end function get_ID_in_mesh
     
-    subroutine union_delaunay_ball()
+    function union_delaunay_ball() result(ID_next_t)
         integer :: num_new_triangle, ID_p0, ID_p1, ID_p2, ID_neighbor_in_cavity, ID_t_to_create, ID_t_neigbor_in_mesh
-        integer :: i
+        integer :: i, ID_next_t
         
         num_new_triangle = cavity%new_triangles%num
+        ID_next_t = -1
         
         do i = 1,num_new_triangle
             
@@ -34,7 +35,11 @@ module delaunay_ball_mod
             
             ID_t_to_create = get_ID_in_mesh(i)
             ! modifiaction des points associé aux triangles à delete
-            
+
+            ! on recupère le triangle si c'est le premier non fantome
+            if (ID_next_t == -1 .AND. ID_p2 /= 0) then
+                ID_next_t = ID_t_to_create
+            end if
             
             mesh%triangles%vertex_ID(ID_t_to_create, 0) = ID_p0
             mesh%triangles%vertex_ID(ID_t_to_create, 1) = ID_p1
@@ -57,7 +62,7 @@ module delaunay_ball_mod
                 
                 
                 ! le voisin de "gauche" intérieur à la cavité sens 1
-                ID_neighbor_in_cavity = cavity%adjacency_map(mesh%vertices%vertex(ID_p0)%padding)
+                ID_neighbor_in_cavity = cavity%adjacency_map(mesh%vertices%vertex(ID_p0)%index_cavity)
                 ID_t_neigbor_in_mesh = get_ID_in_mesh(ID_neighbor_in_cavity/3)
                 mesh%triangles%neighbor_ID(ID_t_to_create, 2) = ID_t_neigbor_in_mesh*3 + modulo(ID_neighbor_in_cavity,3)
                 
@@ -79,7 +84,7 @@ module delaunay_ball_mod
                 
                 
                 ! le voisin de "gauche" intérieur à la cavité sens 1
-                ID_neighbor_in_cavity = cavity%adjacency_map(mesh%vertices%vertex(ID_p2)%padding)
+                ID_neighbor_in_cavity = cavity%adjacency_map(mesh%vertices%vertex(ID_p2)%index_cavity)
                 ID_t_neigbor_in_mesh = get_ID_in_mesh(ID_neighbor_in_cavity/3)
                 mesh%triangles%neighbor_ID(ID_t_to_create, 1) = ID_t_neigbor_in_mesh*3 + modulo(ID_neighbor_in_cavity,3)
                 
@@ -94,7 +99,7 @@ module delaunay_ball_mod
         
         mesh%triangles%num = mesh%triangles%num + 2
         
-    end subroutine union_delaunay_ball
+    end function union_delaunay_ball
     
     ! subroutine recup_ID(ID_current_p)
     !     integer,intent(in)::ID_current_p

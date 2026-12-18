@@ -7,7 +7,7 @@ module donnees_mod
     
     type point_2D_t
     real(pr), dimension(2) :: coord
-    integer  :: padding ! utilité un peu floue pour le moment, mais c'est pour l'alignement mémoire (ça nous sera pas forcement utile pour le moment)
+    integer  :: index_cavity ! utilité un peu floue pour le moment, mais c'est pour l'alignement mémoire (ça nous sera pas forcement utile pour le moment)
     end type point_2D_t
     
     type triangles_t

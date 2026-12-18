@@ -17,9 +17,9 @@ module init_mod
         mesh%triangles%num = 0
         
         ! il faudra modifier nb_vertices en nb_triangle quand on saura le calculer à l'avance
-        allocate(mesh%triangles%vertex_ID(nb_vertices,0:2))
-        allocate(mesh%triangles%neighbor_ID(nb_vertices,0:2))
-        allocate(mesh%triangles%sub_determinant(nb_vertices,0:2))
+        allocate(mesh%triangles%vertex_ID(3*nb_vertices,0:2))
+        allocate(mesh%triangles%neighbor_ID(3*nb_vertices,0:2))
+        allocate(mesh%triangles%sub_determinant(3*nb_vertices,0:2))
         mesh%triangles%allocated_num = nb_vertices
         
     end subroutine init_mesh
@@ -41,10 +41,10 @@ module init_mod
         
         do i = 1, nb_vertices
             read (1,*) ID, mesh%vertices%vertex(ID)%coord(1), mesh%vertices%vertex(ID)%coord(2)
-            mesh%vertices%vertex(ID)%padding = 0 ! dans le doute on initialise à zéro
+            mesh%vertices%vertex(ID)%index_cavity = 0 ! dans le doute on initialise à zéro
         end do
-        !seulement padding est utile pour le point d'indice zero à l'infini
-        mesh%vertices%vertex(0)%padding = 0
+        !seulement index_cavity est utile pour le point d'indice zero à l'infini
+        mesh%vertices%vertex(0)%index_cavity = 0
         
         close(1)
     end subroutine init_vertices

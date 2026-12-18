@@ -15,9 +15,10 @@ module cavity_mod
         integer, dimension(:), allocatable :: tmp_adjacency
         
         allocated_num = cavity%new_triangles%allocated_num
+        cavity%new_triangles%num =  cavity%new_triangles%num + 1
         num = cavity%new_triangles%num
         
-        if (num == allocated_num) then
+        if (num > allocated_num) then
             if (allocated_num == 0)then
                 allocate(cavity%new_triangles%boundary_edges(1))
                 cavity%new_triangles%allocated_num = 1
@@ -38,27 +39,25 @@ module cavity_mod
         ID_p2 = mesh%triangles%vertex_ID(adjacent_triangle_ID, modulo(edge_ID-2,3))
         
         if (ID_p1 == 0) then
-            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(0) = ID_p2
-            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(1) = ID_new_p
-            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(2) = ID_p1
+            cavity%new_triangles%boundary_edges(num)%triangle_vertices(0) = ID_p2
+            cavity%new_triangles%boundary_edges(num)%triangle_vertices(1) = ID_new_p
+            cavity%new_triangles%boundary_edges(num)%triangle_vertices(2) = ID_p1
 
-            cavity%new_triangles%boundary_edges(num+1)%is_swip = .TRUE.
+            cavity%new_triangles%boundary_edges(num)%is_swip = .TRUE.
 
-            cavity%adjacency_map(num+1) = 3*(num+1) + 0
+            cavity%adjacency_map(num) = 3*(num) + 0
         else
-            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(0) = ID_new_p
-            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(1) = ID_p1
-            cavity%new_triangles%boundary_edges(num+1)%triangle_vertices(2) = ID_p2
+            cavity%new_triangles%boundary_edges(num)%triangle_vertices(0) = ID_new_p
+            cavity%new_triangles%boundary_edges(num)%triangle_vertices(1) = ID_p1
+            cavity%new_triangles%boundary_edges(num)%triangle_vertices(2) = ID_p2
             
-            cavity%new_triangles%boundary_edges(num+1)%is_swip = .FALSE.
+            cavity%new_triangles%boundary_edges(num)%is_swip = .FALSE.
 
-            cavity%adjacency_map(num+1) = 3*(num+1) + 2
+            cavity%adjacency_map(num) = 3*(num) + 2
         end if
         
-        cavity%new_triangles%boundary_edges(num+1)%adjacent_triangle_ID = adjacent_triangle_ID*3 + edge_ID
-        mesh%vertices%vertex(ID_p1)%padding = num + 1
-
-        cavity%new_triangles%num = num + 1
+        cavity%new_triangles%boundary_edges(num)%adjacent_triangle_ID = adjacent_triangle_ID*3 + edge_ID
+        mesh%vertices%vertex(ID_p1)%index_cavity = num
         
     end subroutine insert_new_t_in_cavity
     
@@ -69,9 +68,10 @@ module cavity_mod
         integer, dimension(:), allocatable :: tmp
         
         allocated_num = cavity%deleted%allocated_num
+        cavity%deleted%num = cavity%deleted%num + 1
         num = cavity%deleted%num
         
-        if (num == allocated_num) then
+        if (num > allocated_num) then
             if (allocated_num == 0)then
                 allocate(cavity%deleted%old_triangle_ID(1))
                 cavity%deleted%allocated_num = 1
@@ -83,8 +83,7 @@ module cavity_mod
             end if
         end if
         
-        cavity%deleted%old_triangle_ID(num+1) = ID_t
-        cavity%deleted%num = num + 1
+        cavity%deleted%old_triangle_ID(num) = ID_t
         
     end subroutine insert_deleted_t_in_cavity
     
@@ -146,12 +145,10 @@ subroutine reset_and_fill_cavity(ID_t, ID_new_p)
     integer, intent(in) :: ID_t, ID_new_p
     
     cavity%deleted%num = 0
-    cavity%deleted%allocated_num = 0
+    ! cavity%deleted%allocated_num = 0
     
     cavity%new_triangles%num = 0
-    cavity%new_triangles%allocated_num = 0 ! attention ça fait pleins d'opérations inutiles
-
-    count_boundary_vertices = 0 ! sert à rien
+    ! cavity%new_triangles%allocated_num = 0 ! attention ça fait pleins d'opérations inutiles
     
     call insert_deleted_t_in_cavity(ID_t)
     
