@@ -6,6 +6,7 @@ program main
     use walk_mod
     use cavity_mod
     use delaunay_ball_mod
+    use post_treatment_mod
     
     implicit none
     integer ::ID_t_starting_cavity, ID_t_starting_walk, ID_new_p
@@ -29,7 +30,10 @@ program main
 
     end do
     
-    
+    call create_vtk_delaunay("../post_traitement/delaunay_mesh.vtk")
+
+    print *, mesh%triangles%num
+    print *, mesh%vertices%vertex(0)%coord
     ! test du tout
     
     print *, "élements du 1er triangle (normal)"

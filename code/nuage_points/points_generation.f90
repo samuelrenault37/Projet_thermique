@@ -14,7 +14,7 @@ program points_generation
     
     ! nombres de points
     
-    N = 500
+    N = 10000
     
     ! appel de la subroutine
     
