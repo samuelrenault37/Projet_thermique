@@ -19,6 +19,7 @@ program main
     call firsts_triangles()
     
     ! on part du premier et seul triangle normal (d'indice 1 par construction) pour faire la marche
+
     ID_t_starting_walk = 1
 
     do ID_new_p = 4,nb_vertices
@@ -32,15 +33,19 @@ program main
     
     call create_vtk_delaunay("../post_traitement/delaunay_mesh.vtk")
 
+    ! do ID_new_p = 1,mesh%triangles%num
+    !     print *, "ID des sommets : ", mesh%triangles%vertex_ID(ID_new_p,:)
+    ! end do
+
     print *, mesh%triangles%num
-    print *, mesh%vertices%vertex(0)%coord
+
     ! test du tout
     
-    print *, "élements du 1er triangle (normal)"
-    print *, "ID des sommets : ", mesh%triangles%vertex_ID(250,:)
-    print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(250,:)
-    print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(250,:)
-    print *, ""
+    ! print *, "élements du 1er triangle (normal)"
+    ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(1,:)
+    ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(1,:)
+    ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(1,:)
+    ! print *, ""
     ! print *, "élements du 2eme triangle (1er ghost_triangle)"
     ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(2,:)
     ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(2,:)
@@ -100,9 +105,9 @@ program main
     ! print *, is_in_circle(2, 7)
     
     
+    ! call reset_and_fill_cavity(3, 7)
     
-    
-    ! test cavity
+    ! ! test cavity
     
     ! print *, cavity%deleted%old_triangle_ID
     ! print *, cavity%deleted%num

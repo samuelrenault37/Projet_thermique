@@ -28,7 +28,7 @@ module cavity_mod
                 tmp(1:allocated_num) = cavity%new_triangles%boundary_edges  ! copie de l'ancien contenu
                 call move_alloc(from=tmp, to=cavity%new_triangles%boundary_edges)   ! boundary_edges prend l'allocation de tmp, tmp est désalloué
                 cavity%new_triangles%allocated_num = 2 * allocated_num
-
+                
                 allocate(tmp_adjacency(2 * allocated_num))
                 tmp_adjacency(1:allocated_num) = cavity%adjacency_map
                 call move_alloc(from=tmp_adjacency, to=cavity%adjacency_map)
@@ -42,9 +42,9 @@ module cavity_mod
             cavity%new_triangles%boundary_edges(num)%triangle_vertices(0) = ID_p2
             cavity%new_triangles%boundary_edges(num)%triangle_vertices(1) = ID_new_p
             cavity%new_triangles%boundary_edges(num)%triangle_vertices(2) = ID_p1
-
+            
             cavity%new_triangles%boundary_edges(num)%is_swip = .TRUE.
-
+            
             cavity%adjacency_map(num) = 3*(num) + 0
         else
             cavity%new_triangles%boundary_edges(num)%triangle_vertices(0) = ID_new_p
@@ -52,7 +52,7 @@ module cavity_mod
             cavity%new_triangles%boundary_edges(num)%triangle_vertices(2) = ID_p2
             
             cavity%new_triangles%boundary_edges(num)%is_swip = .FALSE.
-
+            
             cavity%adjacency_map(num) = 3*(num) + 2
         end if
         
@@ -84,6 +84,7 @@ module cavity_mod
         end if
         
         cavity%deleted%old_triangle_ID(num) = ID_t
+        mesh%triangles%vertex_ID(ID_t, 0) = 0
         
     end subroutine insert_deleted_t_in_cavity
     
@@ -123,18 +124,22 @@ module cavity_mod
         neighbor_1 = mesh%triangles%neighbor_ID(current_ID_t, modulo(from_edge+1, 3))
         neighbor_2 = mesh%triangles%neighbor_ID(current_ID_t, modulo(from_edge+2, 3))
         
-        if (is_in_circle(neighbor_1/3,ID_new_p)) then
-            call insert_deleted_t_in_cavity(neighbor_1/3)
-            call fill_cavity(neighbor_1/3, ID_new_p, modulo(neighbor_1,3))
-        else
-            call insert_new_t_in_cavity(neighbor_1/3, modulo(neighbor_1,3), ID_new_p)
-        end if 
+        if (mesh%triangles%vertex_ID(neighbor_1/3, 0) /= 0) then
+            if (is_in_circle(neighbor_1/3,ID_new_p)) then
+                call insert_deleted_t_in_cavity(neighbor_1/3)
+                call fill_cavity(neighbor_1/3, ID_new_p, modulo(neighbor_1,3))
+            else
+                call insert_new_t_in_cavity(neighbor_1/3, modulo(neighbor_1,3), ID_new_p)
+            end if
+        end if
         
-        if (is_in_circle(neighbor_2/3,ID_new_p)) then
-            call insert_deleted_t_in_cavity(neighbor_2/3)
-            call fill_cavity(neighbor_2/3, ID_new_p, modulo(neighbor_2,3))
-        else
-            call insert_new_t_in_cavity(neighbor_2/3, modulo(neighbor_2,3), ID_new_p)
+        if (mesh%triangles%vertex_ID(neighbor_2/3, 0) /= 0) then
+            if (is_in_circle(neighbor_2/3,ID_new_p)) then
+                call insert_deleted_t_in_cavity(neighbor_2/3)
+                call fill_cavity(neighbor_2/3, ID_new_p, modulo(neighbor_2,3))
+            else
+                call insert_new_t_in_cavity(neighbor_2/3, modulo(neighbor_2,3), ID_new_p)
+            end if
         end if
     end if
     

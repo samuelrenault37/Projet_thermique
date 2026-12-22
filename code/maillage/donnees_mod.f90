@@ -56,6 +56,12 @@ module donnees_mod
     type(to_delete_t) :: deleted
     end type cavity_t
 
+
+    ! type V_mesh_t
+    ! type(polygones_t) :: polygones
+    ! type(vertices_t) :: vertices
+    ! end type V_mesh_t
+
     type(mesh_t) :: mesh
     type(cavity_t) :: cavity
     

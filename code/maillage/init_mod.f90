@@ -17,10 +17,10 @@ module init_mod
         mesh%triangles%num = 0
         
         ! il faudra modifier nb_vertices en nb_triangle quand on saura le calculer à l'avance
-        allocate(mesh%triangles%vertex_ID(3*nb_vertices,0:2))
-        allocate(mesh%triangles%neighbor_ID(3*nb_vertices,0:2))
-        allocate(mesh%triangles%sub_determinant(3*nb_vertices,0:2))
-        mesh%triangles%allocated_num = nb_vertices
+        allocate(mesh%triangles%vertex_ID(2*nb_vertices-2,0:2))
+        allocate(mesh%triangles%neighbor_ID(2*nb_vertices-2,0:2))
+        allocate(mesh%triangles%sub_determinant(2*nb_vertices-2,0:2))
+        mesh%triangles%allocated_num = 2*nb_vertices-2
         
     end subroutine init_mesh
     
