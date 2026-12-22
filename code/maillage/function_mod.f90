@@ -123,11 +123,13 @@ module function_mod
         integer, intent(in)    ::ID_t
         integer                ::ID_p0, ID_p1, ID_p2
         real(pr)               ::A, B, C, A_x, A_y, B_x, B_y, C_x, C_y, D
-        type(point_2D_t)       ::res, p0, p1, p2
+        type(point_2D_t)       ::p0, p1, p2
+        type(point_2D_v)       :: res
 
         ID_p0 = mesh%triangles%vertex_ID(ID_t, 0)
         ID_p1 = mesh%triangles%vertex_ID(ID_t, 1)
         ID_p2 = mesh%triangles%vertex_ID(ID_t, 2)
+
 
         p0 = mesh%vertices%vertex(ID_p0)
         p1 = mesh%vertices%vertex(ID_p1)
@@ -147,8 +149,5 @@ module function_mod
         res%coord(1) = (A * B_y + B * C_y + C * A_y)/D
         res%coord(2) = (A * C_x + B * A_x + C * B_x)/D
 
-
+        
     end function center_triangle
-
-    
-end module function_mod
