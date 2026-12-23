@@ -86,7 +86,7 @@ module function_mod
         
     end function sub_det
     
-  
+    
     function is_in_circle(ID_t, ID_current_p) result(result)
         integer, intent(in)              :: ID_t, ID_current_p 
         logical                          :: result
@@ -96,9 +96,9 @@ module function_mod
         real(pr)                         :: significant_value
         
         if (mesh%triangles%vertex_ID(ID_t, 2) == 0)  then
-
+            
             result = .NOT.is_oriented(ID_t, 2, ID_current_p)
-
+            
         else
             
             ID_p0 = mesh%triangles%vertex_ID(ID_t, 0)
@@ -113,28 +113,27 @@ module function_mod
             sub_det = mesh%triangles%sub_determinant(ID_t, :)
             
             significant_value = (current_p%coord(1) - p0%coord(1)) * sub_det(0) - (current_p%coord(2) - p0%coord(2)) * sub_det(1) + norm_Vs2(current_p%coord - p0%coord)**2 * sub_det(2)
-
+            
             result = 0 >= significant_value
             
         end if
     end function is_in_circle
-
+    
     function center_triangle(ID_t) result(res)
         integer, intent(in)    ::ID_t
         integer                ::ID_p0, ID_p1, ID_p2
         real(pr)               ::A, B, C, A_x, A_y, B_x, B_y, C_x, C_y, D
         type(point_2D_t)       ::p0, p1, p2
-        type(point_2D_v)       :: res
-
+        real(pr), dimension(2) ::res
+        
         ID_p0 = mesh%triangles%vertex_ID(ID_t, 0)
         ID_p1 = mesh%triangles%vertex_ID(ID_t, 1)
         ID_p2 = mesh%triangles%vertex_ID(ID_t, 2)
-
-
+        
         p0 = mesh%vertices%vertex(ID_p0)
         p1 = mesh%vertices%vertex(ID_p1)
         p2 = mesh%vertices%vertex(ID_p2)
-
+        
         A = p0%coord(1)**2+p0%coord(2)**2
         B = p1%coord(1)**2+p1%coord(2)**2
         C = p2%coord(1)**2+p2%coord(2)**2        
@@ -145,9 +144,10 @@ module function_mod
         B_y = p1%coord(2)-p2%coord(2)
         C_y = p2%coord(2)-p0%coord(2)
         D = 2 * (p0%coord(1) * B_y + p1%coord(1) * C_y + p2%coord(1) * A_y)
-
-        res%coord(1) = (A * B_y + B * C_y + C * A_y)/D
-        res%coord(2) = (A * C_x + B * A_x + C * B_x)/D
-
+        
+        res(1) = (A * B_y + B * C_y + C * A_y)/D
+        res(2) = (A * C_x + B * A_x + C * B_x)/D
         
     end function center_triangle
+    
+end module function_mod

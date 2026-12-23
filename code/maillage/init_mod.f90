@@ -39,12 +39,11 @@ module init_mod
         allocate(mesh%vertices%vertex(0:nb_vertices))
         mesh%vertices%allocated_num = nb_vertices+1
         
-        do i = 1, nb_vertices
+        do i = 0, nb_vertices
             read (1,*) ID, mesh%vertices%vertex(ID)%coord(1), mesh%vertices%vertex(ID)%coord(2)
             mesh%vertices%vertex(ID)%index_cavity = 0 ! dans le doute on initialise à zéro
         end do
         !seulement index_cavity est utile pour le point d'indice zero à l'infini
-        mesh%vertices%vertex(0)%index_cavity = 0
         
         close(1)
     end subroutine init_vertices
@@ -179,9 +178,53 @@ module init_mod
         ! print *, is_oriented(1, 1, mesh%vertices%vertex(5))
         
     end subroutine firsts_triangles
-
+    
+    
+    subroutine get_V_mesh_from_D_mesh()
+        integer :: i, k, ID_p0, ID_p1
+        
+        allocate(V_mesh%vertex_coord(mesh%triangles%num, 2))
+        allocate(V_mesh%vertex_forming_points(mesh%triangles%num, 0:2))
+        allocate(V_mesh%neighbouring_vertices(mesh%triangles%num, 0:2))
+        allocate(V_mesh%triangle_in_cell(nb_vertices))
+        
+        V_mesh%allocated_num = mesh%triangles%num
+        
+        do i = 1,mesh%triangles%num
+            
+            if (mesh%triangles%vertex_ID(i, 2) /= 0) then
+                ! on récupère les coordonnées des points du maillage de Voronoï si c'est utile 
+                V_mesh%vertex_coord(i, :) = center_triangle(i)
+                
+                do k = 0,2
+                    V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, k)) = i                   
+                end do
+            else
+                ID_p0 = mesh%triangles%vertex_ID(i, 0)
+                ID_p1 = mesh%triangles%vertex_ID(i, 0)
+                V_mesh%vertex_coord(i, :) = 0.5*(mesh%vertices%vertex(ID_p0)%coord + mesh%vertices%vertex(ID_p1)%coord)
+            end if
+            
+            ! le marquage des cellules fantôme est contenu dans V_mesh%vertex_forming_points(i, 2) (=0)
+            V_mesh%vertex_forming_points(i, :) = mesh%triangles%vertex_ID(i, :)
+            V_mesh%neighbouring_vertices(i, :) = mesh%triangles%neighbor_ID(i, :)/3
+            
+        end do
+        
+        V_mesh%num = mesh%triangles%num
+        
+    end subroutine get_V_mesh_from_D_mesh
+    
     subroutine clear_mesh()
-        deallocate(mesh%triangles%vertex_ID, mesh%triangles%neighbor_ID, mesh%triangles%sub_determinant, mesh%vertices%vertex, cavity%deleted%old_triangle_ID)
+        deallocate(mesh%triangles%vertex_ID, mesh%triangles%neighbor_ID, mesh%triangles%sub_determinant, mesh%vertices%vertex)
     end subroutine clear_mesh
+    
+    subroutine clear_cavity()
+        deallocate(cavity%deleted%old_triangle_ID, cavity%adjacency_map, cavity%new_triangles%boundary_edges)
+    end subroutine clear_cavity
+    
+    subroutine clear_V_mesh()
+        deallocate(V_mesh%vertex_coord, V_mesh%vertex_forming_points, V_mesh%neighbouring_vertices)
+    end subroutine clear_V_mesh
     
 end module init_mod

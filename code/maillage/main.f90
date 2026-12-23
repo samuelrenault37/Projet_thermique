@@ -33,11 +33,46 @@ program main
     
     call create_vtk_delaunay("../post_traitement/delaunay_mesh.vtk")
 
-    ! do ID_new_p = 1,mesh%triangles%num
-    !     print *, "ID des sommets : ", mesh%triangles%vertex_ID(ID_new_p,:)
-    ! end do
+    call get_V_mesh_from_D_mesh();
 
-    print *, mesh%triangles%num
+    call create_vtk_voronoi("../post_traitement/voronoi_mesh.vtk")
+
+    ! print *, V_mesh%triangle_in_cell
+    
+    ! print *, mesh%triangles%num
+    
+    ! print *, "éléments associé au point p1 de Voronoï :"
+    ! print *, "coord du sommet : ", V_mesh%vertex_coord(1, :)
+    ! print *, "génrateurs de ce point : ", V_mesh%vertex_forming_points(1, :)
+    ! print *, "sommets voisins :", V_mesh%neighbouring_vertices(1, :)
+    ! print *, ""
+    ! print *, "éléments associé au point p2 de Voronoï :"
+    ! print *, "coord du sommet : ", V_mesh%vertex_coord(2, :)
+    ! print *, "génrateurs de ce point : ", V_mesh%vertex_forming_points(2, :)
+    ! print *, "sommets voisins :", V_mesh%neighbouring_vertices(2, :)
+    ! print *, ""
+    ! print *, "éléments associé au point p3 de Voronoï :"
+    ! print *, "coord du sommet : ", V_mesh%vertex_coord(3, :)
+    ! print *, "génrateurs de ce point : ", V_mesh%vertex_forming_points(3, :)
+    ! print *, "sommets voisins :", V_mesh%neighbouring_vertices(3, :)
+    ! print *, ""
+    ! print *, "éléments associé au point p4 de Voronoï :"
+    ! print *, "coord du sommet : ", V_mesh%vertex_coord(4, :)
+    ! print *, "génrateurs de ce point : ", V_mesh%vertex_forming_points(4, :)
+    ! print *, "sommets voisins :", V_mesh%neighbouring_vertices(4, :)
+    ! print *, ""
+    ! print *, "éléments associé au point p5 de Voronoï :"
+    ! print *, "coord du sommet : ", V_mesh%vertex_coord(5, :)
+    ! print *, "génrateurs de ce point : ", V_mesh%vertex_forming_points(5, :)
+    ! print *, "sommets voisins :", V_mesh%neighbouring_vertices(5, :)
+    ! print *, ""
+    ! print *, "éléments associé au point p6 de Voronoï :"
+    ! print *, "coord du sommet : ", V_mesh%vertex_coord(6, :)
+    ! print *, "génrateurs de ce point : ", V_mesh%vertex_forming_points(6, :)
+    ! print *, "sommets voisins :", V_mesh%neighbouring_vertices(6, :)
+ 
+
+
 
     ! test du tout
     
@@ -46,27 +81,27 @@ program main
     ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(1,:)
     ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(1,:)
     ! print *, ""
-    ! print *, "élements du 2eme triangle (1er ghost_triangle)"
+    ! print *, "élements du 2eme triangle"
     ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(2,:)
     ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(2,:)
     ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(2,:)
     ! print *, ""
-    ! print *, "élements du 3eme triangle (2eme ghost_triangle)"
+    ! print *, "élements du 3eme triangle"
     ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(3,:)
     ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(3,:)
     ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(3,:)
     ! print *, ""
-    ! print *, "élements du 4eme triangle (3eme ghost_triangle)"
+    ! print *, "élements du 4eme triangle "
     ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(4,:)
     ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(4,:)
     ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(4,:)
     ! print *, ""
-    ! print *, "élements du 5eme triangle (3eme ghost_triangle)"
+    ! print *, "élements du 5eme triangle "
     ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(5,:)
     ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(5,:)
     ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(5,:)
     ! print *, ""
-    ! print *, "élements du 6eme triangle (3eme ghost_triangle)"
+    ! print *, "élements du 6eme triangle "
     ! print *, "ID des sommets : ", mesh%triangles%vertex_ID(6,:)
     ! print *, "voisins et face concerné (obtenable par div eucli) : ", mesh%triangles%neighbor_ID(6,:)
     ! print *, "sub_determinant utiles pout is_in_circle : ", mesh%triangles%sub_determinant(6,:)
@@ -133,5 +168,9 @@ program main
     ! print *, cavity%adjacency_map
     
     call clear_mesh()
+
+    call clear_cavity()
+
+    call clear_V_mesh()
     
 end program main

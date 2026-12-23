@@ -56,31 +56,36 @@ module donnees_mod
     type(to_delete_t) :: deleted
     end type cavity_t
 
-    type point_2D_v
-    real(pr), dimension(2) :: coord
-    end type point_2D_v 
 
-    type polygones_t
-    integer , dimension(:, :), allocatable ::  vertex_ID
-    integer , dimension(:, :), allocatable ::  neighbor_ID
-    integer :: num !number of hexagone
-    integer :: allocated_num !capacity
-    end type polygones_t
 
-    type vertices_v
-    type(point_2D_v), dimension(:), allocatable :: vertex
-    integer :: num  ! number of vertices
-    integer :: allocated_num    ! capacity [in vertices]
-    end type vertices_v
 
-    type voronoi_t
-    type(polygones_t):: polygones
-    type(vertices_v):: vertices_p
-    end type voronoi_t
+    ! type polygones_t
+    ! integer , dimension(:, :), allocatable ::  vertex_ID
+    ! integer , dimension(:, :), allocatable ::  neighbor_ID
+    ! integer :: num !number of hexagone
+    ! integer :: allocated_num !capacity
+    ! end type polygones_t
+
+    ! type V_vertices_t
+    ! real(pr), dimension(:, 2), allocatable :: vertex
+    ! integer :: num  ! number of vertices
+    ! integer :: allocated_num    ! capacity [in vertices]
+    ! end type V_vertices_t
+
+    type V_mesh_t
+    ! type(polygones_t):: polygones
+    ! type(V_vertices_t):: vertices_p
+    real(pr), dimension(:, :), allocatable :: vertex_coord
+    integer, dimension(:, :), allocatable :: vertex_forming_points
+    integer, dimension(:, :), allocatable :: neighbouring_vertices
+    integer, dimension(:), allocatable :: triangle_in_cell
+    integer :: num
+    integer :: allocated_num
+    end type V_mesh_t
 
     type(mesh_t) :: mesh
     type(cavity_t) :: cavity
-    type(voronoi_t) :: voronoi
+    type(V_mesh_t) :: V_mesh
     
 
     

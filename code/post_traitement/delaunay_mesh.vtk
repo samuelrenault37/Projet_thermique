@@ -1,5 +1,5 @@
 # vtk DataFile Version 3.0
-Maillage de Voronoi 2D
+Maillage de Delaunay 2D
 ASCII
 DATASET UNSTRUCTURED_GRID
 
