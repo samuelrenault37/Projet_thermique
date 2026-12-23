@@ -59,8 +59,8 @@ module post_treatment_mod
     
     subroutine create_vtk_voronoi(vtk_file)
         character(len=*), intent(in) :: vtk_file
-        character(len=100) :: tmp_cell, tmp
-        character(len=100), dimension(nb_vertices) :: tmp_all_cells
+        character(len=10000) :: tmp_cell, tmp
+        character(len=10000), dimension(nb_vertices) :: tmp_all_cells
         integer :: i, sum_vertices, nb_vertices_in_cell, first_vertex_of_cell, next_vertex_of_cell, ID_generator_in_triangle, ID_generator
         
         open (unit = 1, file = vtk_file)

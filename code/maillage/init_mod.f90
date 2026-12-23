@@ -193,15 +193,24 @@ module init_mod
         do i = 1,mesh%triangles%num
             
             if (mesh%triangles%vertex_ID(i, 2) /= 0) then
-                ! on récupère les coordonnées des points du maillage de Voronoï si c'est utile 
-                V_mesh%vertex_coord(i, :) = center_triangle(i)
-                
-                do k = 0,2
-                    V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, k)) = i                   
-                end do
+                if (.NOT. is_degenerate_triangle(i)) then
+                    ! on récupère les coordonnées des points du maillage de Voronoï si c'est utile
+                    V_mesh%vertex_coord(i, :) = center_triangle(i)
+                    
+                    do k = 0,2
+                        V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, k)) = i                   
+                    end do
+                else
+                    ID_p0 = mesh%triangles%vertex_ID(i, 0)
+                    ID_p1 = mesh%triangles%vertex_ID(i, 1)
+                    V_mesh%vertex_coord(i, :) = 0.5*(mesh%vertices%vertex(ID_p0)%coord + mesh%vertices%vertex(ID_p1)%coord)
+                    do k = 0,2
+                        V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, k)) = i                   
+                    end do
+                end if
             else
                 ID_p0 = mesh%triangles%vertex_ID(i, 0)
-                ID_p1 = mesh%triangles%vertex_ID(i, 0)
+                ID_p1 = mesh%triangles%vertex_ID(i, 1)
                 V_mesh%vertex_coord(i, :) = 0.5*(mesh%vertices%vertex(ID_p0)%coord + mesh%vertices%vertex(ID_p1)%coord)
             end if
             

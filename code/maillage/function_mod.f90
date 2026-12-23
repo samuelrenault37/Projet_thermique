@@ -150,4 +150,49 @@ module function_mod
         
     end function center_triangle
     
+    function is_degenerate_triangle(ID_t) result(result)
+        integer, intent(in) :: ID_t
+        integer ::ID_p0, ID_p1, ID_p2
+        type(point_2D_t) ::p0, p1, p2
+        real(pr), dimension(2) :: u, v
+        logical :: result
+        
+        result = .FALSE.
+        
+        ID_p0 = mesh%triangles%vertex_ID(ID_t, 0)
+        ID_p1 = mesh%triangles%vertex_ID(ID_t, 1)
+        ID_p2 = mesh%triangles%vertex_ID(ID_t, 2)
+        
+        p0 = mesh%vertices%vertex(ID_p0)
+        p1 = mesh%vertices%vertex(ID_p1)
+        p2 = mesh%vertices%vertex(ID_p2)
+        
+        u = p1%coord - p0%coord
+        v = p2%coord - p0%coord
+        
+        ! verification du non alignement
+        if (0.5_PR * abs(det_2V(u, v)) < 1d-5) then
+            result = .TRUE.
+        end if
+        
+    end function is_degenerate_triangle
+    
+    ! function is_on_board_triangle(ID_t) result(result)
+    !     integer, intent(in) :: ID_t
+    !     integer :: i, neighbor_ID
+    !     logical :: result
+        
+    !     result = .FALSE.
+        
+    !     if (mesh%triangles%vertex_ID(ID_t, 2) == 0)then
+    !         result = .TRUE.
+    !     end if
+    !     do i = 0,2
+    !         neighbor_ID = mesh%triangles%neighbor_ID(ID_t, i)/3
+    !         if(mesh%triangles%vertex_ID(neighbor_ID, 2) == 0)then
+    !             result = .TRUE.
+    !         end if
+    !     end do
+    ! end function is_on_board_triangle
+    
 end module function_mod
