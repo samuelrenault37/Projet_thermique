@@ -181,46 +181,52 @@ module init_mod
     
     
     subroutine get_V_mesh_from_D_mesh()
-        integer :: i, k, ID_p0, ID_p1
+        integer :: i, k
+        integer, dimension(2) :: boarding_edge
         
         allocate(V_mesh%vertex_coord(mesh%triangles%num, 2))
         allocate(V_mesh%vertex_forming_points(mesh%triangles%num, 0:2))
         allocate(V_mesh%neighbouring_vertices(mesh%triangles%num, 0:2))
-        allocate(V_mesh%triangle_in_cell(nb_vertices))
+        allocate(V_mesh%triangle_in_cell(nb_vertices, 2))
+        
+        V_mesh%vertex_coord = 0
+        V_mesh%vertex_forming_points = 0
+        V_mesh%triangle_in_cell = 0
         
         V_mesh%allocated_num = mesh%triangles%num
         
         do i = 1,mesh%triangles%num
             
-            if (mesh%triangles%vertex_ID(i, 2) /= 0) then
-                if (.NOT. is_degenerate_triangle(i)) then
-                    ! on récupère les coordonnées des points du maillage de Voronoï si c'est utile
-                    V_mesh%vertex_coord(i, :) = center_triangle(i)
+            if (mesh%triangles%vertex_ID(i, 2) /= 0 .AND. (.NOT. is_degenerate_triangle(i))) then
+                
+                ! on récupère les coordonnées des points du maillage de Voronoï si c'est utile
+                V_mesh%vertex_coord(i, :) = center_triangle(i)
+                
+                ! le marquage des cellules fantôme est contenu dans V_mesh%vertex_forming_points(i, 2) (=0)
+                V_mesh%vertex_forming_points(i, :) = mesh%triangles%vertex_ID(i, :)
+                V_mesh%neighbouring_vertices(i, :) = mesh%triangles%neighbor_ID(i, :)/3
+                
+                boarding_edge = is_on_board_triangle(i)
+                
+                if (boarding_edge(1) == -1) then
                     
                     do k = 0,2
-                        V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, k)) = i                   
+                        if (V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, k), 1) == 0) then
+                            V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, k), 1) = i
+                        end if               
                     end do
+                    
                 else
-                    ID_p0 = mesh%triangles%vertex_ID(i, 0)
-                    ID_p1 = mesh%triangles%vertex_ID(i, 1)
-                    V_mesh%vertex_coord(i, :) = 0.5*(mesh%vertices%vertex(ID_p0)%coord + mesh%vertices%vertex(ID_p1)%coord)
-                    do k = 0,2
-                        V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, k)) = i                   
-                    end do
+                    V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, modulo(boarding_edge(1)+1,3)), 1) = i               
+                    V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, modulo(boarding_edge(1)+1,3)), 2) = 1   ! marquage des cellules de bord
+                    
+                    if (boarding_edge(2) /= -1) then
+                        V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, modulo(boarding_edge(2)+1,3)), 1) = i               
+                        V_mesh%triangle_in_cell(mesh%triangles%vertex_ID(i, modulo(boarding_edge(2)+1,3)), 2) = 1   ! marquage des cellules de bord
+                    end if
                 end if
-            else
-                ID_p0 = mesh%triangles%vertex_ID(i, 0)
-                ID_p1 = mesh%triangles%vertex_ID(i, 1)
-                V_mesh%vertex_coord(i, :) = 0.5*(mesh%vertices%vertex(ID_p0)%coord + mesh%vertices%vertex(ID_p1)%coord)
             end if
-            
-            ! le marquage des cellules fantôme est contenu dans V_mesh%vertex_forming_points(i, 2) (=0)
-            V_mesh%vertex_forming_points(i, :) = mesh%triangles%vertex_ID(i, :)
-            V_mesh%neighbouring_vertices(i, :) = mesh%triangles%neighbor_ID(i, :)/3
-            
         end do
-        
-        V_mesh%num = mesh%triangles%num
         
     end subroutine get_V_mesh_from_D_mesh
     
