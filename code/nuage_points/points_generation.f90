@@ -16,7 +16,7 @@ program points_generation
     ! nombres de points
     
     N = 10000
-    nb_edge_point = 100
+    nb_edge_point = 1000
     
     
     ! appel de la subroutine
@@ -27,6 +27,7 @@ program points_generation
     
     subroutine rectangular_area()
         if(N<4*nb_edge_point)then
+            print *, 'Trop de points sur les bords'
             stop
         else
             open (unit = 1, file = "../data/generated_points.dat")
