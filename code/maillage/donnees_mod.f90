@@ -59,27 +59,11 @@ module donnees_mod
 
 
 
-    ! type polygones_t
-    ! integer , dimension(:, :), allocatable ::  vertex_ID
-    ! integer , dimension(:, :), allocatable ::  neighbor_ID
-    ! integer :: num !number of hexagone
-    ! integer :: allocated_num !capacity
-    ! end type polygones_t
-
-    ! type V_vertices_t
-    ! real(pr), dimension(:, 2), allocatable :: vertex
-    ! integer :: num  ! number of vertices
-    ! integer :: allocated_num    ! capacity [in vertices]
-    ! end type V_vertices_t
-
     type V_mesh_t
-    ! type(polygones_t):: polygones
-    ! type(V_vertices_t):: vertices_p
     real(pr), dimension(:, :), allocatable :: vertex_coord
     integer, dimension(:, :), allocatable :: vertex_forming_points
     integer, dimension(:, :), allocatable :: neighbouring_vertices
-    integer, dimension(:), allocatable :: triangle_in_cell
-    integer :: num
+    integer, dimension(:, :), allocatable :: triangle_in_cell
     integer :: allocated_num
     end type V_mesh_t
 
